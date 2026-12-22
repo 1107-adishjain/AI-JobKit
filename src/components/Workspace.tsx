@@ -156,7 +156,7 @@ export function Workspace({ signedIn, initialCredits, isPro = false }: { signedI
               </div>
             ) : (
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-sm text-muted">Sent it? Track it and we&apos;ll show when to follow up.</p>
+                <p className="text-sm text-muted">Sent it? Mark it, and we&apos;ll email you when it&apos;s time to follow up.</p>
                 <div className="flex gap-2">
                   {sent && <button onClick={() => router.push("/tracker")} className="rounded-lg border border-border px-4 py-2 text-sm font-medium hover:border-accent">Open tracker</button>}
                   <button onClick={markSent} disabled={sent || !kitId} className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-fg transition hover:brightness-110 disabled:opacity-60">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, ClipboardPaste, FileUp, Link2, Loader2, Pencil, RotateCcw } from "lucide-react";
 
 type Props = {
@@ -27,6 +27,11 @@ export function SourceInput({ step, title, hint, value, onChange, minLength, pas
 
   const length = value.trim().length;
   const ready = length >= minLength;
+
+  // Once the card has what it needs, an earlier error (e.g. a refused link) no longer applies.
+  useEffect(() => {
+    if (ready) setError(null);
+  }, [ready]);
 
   async function upload(file: File) {
     setError(null);
