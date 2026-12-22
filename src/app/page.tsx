@@ -1,4 +1,5 @@
-import { Send, ShieldCheck, Timer } from "lucide-react";
+import { Gauge, ShieldCheck, Timer } from "lucide-react";
+import { LandingSections } from "@/components/LandingSections";
 import { Workspace } from "@/components/Workspace";
 import { Header } from "@/components/Header";
 import { createUserClient } from "@/lib/supabase/server";
@@ -29,13 +30,13 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
               Job post in. <span className="text-accent">Outreach out.</span>
             </h1>
             <p className="mx-auto mt-5 max-w-xl text-base leading-7 text-muted sm:text-lg">
-              Upload your resume and a job description. Get a cold email, LinkedIn note, two follow-ups and tailored
-              bullets in seconds, written only from what&apos;s really on your resume.
+              Upload your resume and a job description. See your match score, then get a cold email, LinkedIn note,
+              two follow-ups and tailored resume bullets, written only from what&apos;s really on your resume.
             </p>
             <ul className="mt-6 flex flex-wrap justify-center gap-2 text-sm">
+              <li className="flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1.5"><Gauge size={15} className="text-accent" /> Match score out of 100</li>
               <li className="flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1.5"><Timer size={15} className="text-accent" /> ~15 seconds per job</li>
               <li className="flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1.5"><ShieldCheck size={15} className="text-good" /> Zero invented skills</li>
-              <li className="flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1.5"><Send size={15} className="text-accent" /> Email + LinkedIn ready</li>
             </ul>
           </div>
 
@@ -48,6 +49,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
           <div className="mt-12">
             <Workspace signedIn={!!user} initialCredits={credits} />
           </div>
+
+          <LandingSections />
         </main>
       </div>
     </>
