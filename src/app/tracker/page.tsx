@@ -8,14 +8,40 @@ export const dynamic = "force-dynamic";
 
 const DAY = 24 * 60 * 60 * 1000;
 
-/** Which follow-up is due now, based on when the kit was marked sent. */
-function followUpDue(status: string, sentAt: string | null): string | null {
-  if (!sentAt || (status !== "sent" && status !== "followed_up")) return null;
-  const days = (Date.now() - new Date(sentAt).getTime()) / DAY;
-  if (status === "sent" && days >= 3) return "Day 3 follow-up due";
-  if (status === "followed_up" && days >= 7) return "Day 7 follow-up due";
-  return null;
+type NextStep = { label: string; tone: "due" | "todo" | "wait" | "done" };
+
+const fmt = (d: Date) => d.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+
+/** What the user should do next for this application, and whether it's due now. */
+function nextStep(status: string, sentAt: string | null): NextStep {
+  const sent = sentAt ? new Date(sentAt) : null;
+  const daysSince = sent ? (Date.now() - sent.getTime()) / DAY : 0;
+  switch (status) {
+    case "draft":
+      return { label: "Send the email", tone: "todo" };
+    case "sent":
+      if (!sent) return { label: "Follow up in 3 days", tone: "wait" };
+      return daysSince >= 3
+        ? { label: "Send day 3 follow-up", tone: "due" }
+        : { label: `Follow up on ${fmt(new Date(sent.getTime() + 3 * DAY))}`, tone: "wait" };
+    case "followed_up":
+      if (!sent) return { label: "Final follow-up in 7 days", tone: "wait" };
+      return daysSince >= 7
+        ? { label: "Send day 7 follow-up", tone: "due" }
+        : { label: `Final follow-up on ${fmt(new Date(sent.getTime() + 7 * DAY))}`, tone: "wait" };
+    case "replied":
+      return { label: "Reply and prepare", tone: "todo" };
+    default:
+      return { label: "Closed", tone: "done" };
+  }
 }
+
+const TONE_CLASS: Record<NextStep["tone"], string> = {
+  due: "bg-warn-soft text-warn",
+  todo: "bg-accent-soft text-accent",
+  wait: "bg-surface-2 text-muted",
+  done: "text-muted",
+};
 
 export default async function TrackerPage() {
   const supabase = await createUserClient();
@@ -29,7 +55,7 @@ export default async function TrackerPage() {
     .limit(100);
 
   const rows = kits ?? [];
-  const due = rows.filter((k) => followUpDue(k.status, k.sent_at)).length;
+  const due = rows.filter((k) => nextStep(k.status, k.sent_at).tone === "due").length;
 
   return (
     <>
@@ -65,7 +91,7 @@ export default async function TrackerPage() {
               </thead>
               <tbody>
                 {rows.map((k) => {
-                  const next = followUpDue(k.status, k.sent_at);
+                  const next = nextStep(k.status, k.sent_at);
                   return (
                     <tr key={k.id} className="border-b border-border transition-colors last:border-0 hover:bg-surface-2">
                       <td className="px-4 py-3 font-medium">
@@ -76,7 +102,7 @@ export default async function TrackerPage() {
                       </td>
                       <td className="px-4 py-3"><StatusSelect id={k.id} status={k.status} /></td>
                       <td className="px-4 py-3">
-                        {next ? <span className="rounded-full bg-warn-soft px-2.5 py-0.5 text-xs font-medium text-warn">{next}</span> : <span className="text-muted">-</span>}
+                        <span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${TONE_CLASS[next.tone]}`}>{next.label}</span>
                       </td>
                       <td className="px-4 py-3 text-muted tabular-nums">{new Date(k.created_at).toLocaleDateString("en-IN")}</td>
                       <td className="px-4 py-3 text-right">
