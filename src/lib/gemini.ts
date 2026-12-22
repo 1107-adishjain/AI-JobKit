@@ -2,7 +2,7 @@ import "server-only";
 import { kitSchema, LINKEDIN_NOTE_LIMIT, type Kit, type KitInput } from "./kit";
 import { isGrounded, numbersAreBacked } from "./grounding";
 
-const MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 const TIMEOUT_MS = 45_000;
 
 const SYSTEM_PROMPT = `You help a job seeker apply to one specific job.
@@ -91,8 +91,13 @@ export async function generateKit(input: KitInput): Promise<Kit> {
   }
 
   const data = await res.json();
-  const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (typeof raw !== "string") throw new KitGenerationError("Gemini returned no content");
+  // Thinking models can return several parts. Keep only the answer text, not the thoughts.
+  const parts: Array<{ text?: unknown; thought?: boolean }> = data?.candidates?.[0]?.content?.parts ?? [];
+  const raw = parts
+    .filter((p) => !p.thought && typeof p.text === "string")
+    .map((p) => p.text as string)
+    .join("");
+  if (!raw) throw new KitGenerationError("Gemini returned no content");
 
   let parsed: unknown;
   try {
