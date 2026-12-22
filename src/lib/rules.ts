@@ -46,6 +46,6 @@ export function enforceRules(kit: Kit, resume: string): Kit {
     missingSkills: kit.missingSkills.slice(0, 10),
     bullets,
     linkedinNote,
-    followUps: kit.followUps.map((f, i) => ({ ...f, day: i === 0 ? 3 : 7 })),
+    followUps: kit.followUps.slice(0, 2).map((f, i) => ({ ...f, day: i === 0 ? 3 : 7 })),
   };
 }

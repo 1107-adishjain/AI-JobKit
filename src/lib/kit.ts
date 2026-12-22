@@ -26,7 +26,8 @@ export const kitSchema = z.object({
   // Added later: kits saved before these existed parse with an empty string.
   referralNote: z.string().default(""),
   whyCompany: z.string().default(""),
-  followUps: z.array(z.object({ day: z.number().int(), subject: z.string(), body: z.string() })).length(2),
+  // At least two (day 3 and day 7). The model sometimes adds a third; rules keep the first two.
+  followUps: z.array(z.object({ day: z.number().int(), subject: z.string(), body: z.string() })).min(2),
   coverLetter: z.string().min(1),
 });
 export type Kit = z.infer<typeof kitSchema>;

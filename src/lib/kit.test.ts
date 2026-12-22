@@ -24,6 +24,12 @@ describe("kitSchema", () => {
     expect(kitSchema.parse({ ...SAMPLE_KIT, matchScore: 140 }).matchScore).toBe(100);
   });
 
+  test("accepts three follow-ups but not one", () => {
+    const f = SAMPLE_KIT.followUps;
+    expect(kitSchema.safeParse({ ...SAMPLE_KIT, followUps: [...f, f[0]] }).success).toBe(true);
+    expect(kitSchema.safeParse({ ...SAMPLE_KIT, followUps: [f[0]] }).success).toBe(false);
+  });
+
   test("still reads kits saved before the referral and why-company fields existed", () => {
     const old: Record<string, unknown> = { ...SAMPLE_KIT };
     delete old.referralNote;

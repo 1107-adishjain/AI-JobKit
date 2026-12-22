@@ -44,6 +44,13 @@ describe("enforceRules", () => {
     expect(out.linkedinNote.endsWith("word")).toBe(true);
   });
 
+  test("keeps only the first two follow-ups when the model sends more", () => {
+    const extra = [...SAMPLE_KIT.followUps, { day: 14, subject: "Re", body: "One more" }];
+    const out = enforceRules(kit({ followUps: extra }), SAMPLE_RESUME);
+    expect(out.followUps).toHaveLength(2);
+    expect(out.followUps.map((f) => f.day)).toEqual([3, 7]);
+  });
+
   test("forces follow-up days to 3 and 7", () => {
     const out = enforceRules(kit({ followUps: SAMPLE_KIT.followUps.map((f) => ({ ...f, day: 99 })) }), SAMPLE_RESUME);
     expect(out.followUps.map((f) => f.day)).toEqual([3, 7]);
