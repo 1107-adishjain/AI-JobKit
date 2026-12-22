@@ -27,7 +27,8 @@ export async function POST(request: Request) {
   try {
     const pdf = await getDocumentProxy(bytes);
     const { text, totalPages } = await extractText(pdf, { mergePages: true });
-    const clean = text.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+    // Drop icon glyphs (contact-row symbols in resumes) that come out as junk characters.
+    const clean = text.replace(/[\uFFFD\uE000-\uF8FF]/g, "").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
     if (clean.length < 50) {
       return NextResponse.json(
         { error: "We couldn't read text from this PDF. It may be a scanned image. Paste the text instead." },
