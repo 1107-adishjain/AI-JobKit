@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { CheckCircle2, ClipboardPaste, FileUp, Loader2, Pencil, RotateCcw } from "lucide-react";
+import { CheckCircle2, ClipboardPaste, FileUp, Link2, Loader2, Pencil, RotateCcw } from "lucide-react";
 
 type Props = {
   step: number;
@@ -11,16 +11,19 @@ type Props = {
   onChange: (text: string) => void;
   minLength: number;
   pastePlaceholder: string;
+  /** Show a "paste a job link" box (for the job description card). */
+  allowLink?: boolean;
 };
 
 // One input card: upload a PDF (the main path) or paste text (the fallback).
-export function SourceInput({ step, title, hint, value, onChange, minLength, pastePlaceholder }: Props) {
+export function SourceInput({ step, title, hint, value, onChange, minLength, pastePlaceholder, allowLink = false }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const [mode, setMode] = useState<"upload" | "paste">("upload");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [link, setLink] = useState("");
 
   const length = value.trim().length;
   const ready = length >= minLength;
@@ -43,6 +46,30 @@ export function SourceInput({ step, title, hint, value, onChange, minLength, pas
       setMode("upload");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Upload failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function importLink(e: React.FormEvent) {
+    e.preventDefault();
+    if (!link.trim()) return;
+    setError(null);
+    setBusy(true);
+    try {
+      const res = await fetch("/api/jd-from-url", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: link.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "We couldn't read that link");
+      onChange(data.text);
+      setFileName([data.title, data.company].filter(Boolean).join(" · ") || "Job description");
+      setLink("");
+      setMode("upload");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "We couldn't read that link");
     } finally {
       setBusy(false);
     }
@@ -88,9 +115,9 @@ export function SourceInput({ step, title, hint, value, onChange, minLength, pas
                 <p className="mt-0.5 text-xs text-muted">{length.toLocaleString()} characters read · ready</p>
               </div>
             </div>
-            <p className="mt-3 line-clamp-3 rounded-lg bg-background/40 px-3 py-2.5 text-xs leading-5 text-muted">
-              {value.replace(/\s+/g, " ").trim().slice(0, 300)}
-            </p>
+            <div className="mt-3 rounded-lg bg-background/40 px-3 py-2.5">
+              <p className="line-clamp-3 text-xs leading-5 text-muted">{value.replace(/\s+/g, " ").trim().slice(0, 300)}</p>
+            </div>
             <div className="mt-4 flex flex-wrap gap-2">
               <button onClick={() => setMode("paste")} className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium hover:border-accent">
                 <Pencil size={13} /> Review text
@@ -101,6 +128,31 @@ export function SourceInput({ step, title, hint, value, onChange, minLength, pas
             </div>
           </div>
         ) : (
+          <div className="flex h-full flex-col gap-3">
+          {allowLink && (
+            <form onSubmit={importLink} className="rounded-xl border border-border bg-surface-2 p-3">
+              <label htmlFor={`link-${step}`} className="flex items-center gap-1.5 text-xs font-semibold">
+                <Link2 size={13} className="text-accent" /> Paste the job link
+              </label>
+              <div className="mt-2 flex gap-2">
+                <input
+                  id={`link-${step}`}
+                  type="url"
+                  inputMode="url"
+                  value={link}
+                  onChange={(e) => setLink(e.target.value)}
+                  placeholder="https://jobs.lever.co/…"
+                  className="min-w-0 flex-1 rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:border-accent"
+                />
+                <button type="submit" disabled={busy || !link.trim()} className="shrink-0 rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-accent-fg hover:brightness-110 disabled:opacity-50">
+                  {busy ? <Loader2 size={15} className="animate-spin" /> : "Fetch"}
+                </button>
+              </div>
+              <p className="mt-2 text-[11px] leading-4 text-muted">
+                Works with Greenhouse, Lever, Ashby and most careers pages. <span className="text-warn">LinkedIn links don&apos;t work:</span> copy the description and paste it instead.
+              </p>
+            </form>
+          )}
           <button
             type="button"
             onClick={() => inputRef.current?.click()}
@@ -123,6 +175,7 @@ export function SourceInput({ step, title, hint, value, onChange, minLength, pas
             <span className="text-sm font-semibold">{busy ? "Reading your PDF…" : "Upload PDF"}</span>
             <span className="text-xs text-muted">Drop it here or click to browse · up to 5 MB</span>
           </button>
+          </div>
         )}
         <input
           ref={inputRef}

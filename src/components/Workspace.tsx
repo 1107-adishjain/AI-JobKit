@@ -186,7 +186,8 @@ export function Workspace({ signedIn, initialCredits, isPro = false }: { signedI
         <SourceInput
           step={2}
           title="The job description"
-          hint="The full post, from LinkedIn or the careers page"
+          hint="Paste the job link, or upload / paste the description"
+          allowLink
           value={jd}
           onChange={setJd}
           minLength={JD_MIN}
