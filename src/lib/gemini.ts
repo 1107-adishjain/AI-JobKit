@@ -129,10 +129,11 @@ export async function generateKit(input: KitInput): Promise<Kit> {
 
 /** Drop invented claims and enforce limits the model may have ignored. */
 function enforceRules(kit: Kit, resume: string): Kit {
-  const bullets = kit.bullets.filter(
-    (b) => isGrounded(b.source, resume) && numbersAreBacked(b.text, b.source),
-  );
-  if (bullets.length === 0) throw new KitGenerationError("No bullet could be traced back to the resume");
+  // A resume with nothing relevant can end with zero bullets. That's an honest
+  // answer, so we return it instead of failing; the UI explains it.
+  const bullets = kit.bullets
+    .filter((b) => isGrounded(b.source, resume) && numbersAreBacked(b.text, b.source))
+    .slice(0, 6);
 
   let linkedinNote = kit.linkedinNote.trim();
   if (linkedinNote.length > LINKEDIN_NOTE_LIMIT) {
@@ -143,6 +144,8 @@ function enforceRules(kit: Kit, resume: string): Kit {
   return {
     ...kit,
     matchScore: Math.min(100, Math.max(0, kit.matchScore)),
+    matchedSkills: kit.matchedSkills.slice(0, 15),
+    missingSkills: kit.missingSkills.slice(0, 10),
     bullets,
     linkedinNote,
     followUps: kit.followUps.map((f, i) => ({ ...f, day: i === 0 ? 3 : 7 })),

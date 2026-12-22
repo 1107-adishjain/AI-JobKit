@@ -16,10 +16,11 @@ const groundedLine = z.object({
 export const kitSchema = z.object({
   company: z.string().min(1),
   role: z.string().min(1),
-  matchScore: z.number().int().min(0).max(100),
-  matchedSkills: z.array(z.string()).max(15),
-  missingSkills: z.array(z.string()).max(10),
-  bullets: z.array(groundedLine).min(1).max(6),
+  matchScore: z.number().transform((n) => Math.round(Math.min(100, Math.max(0, n)))),
+  // No max here: a weak match can list many gaps. Lists are trimmed after parsing.
+  matchedSkills: z.array(z.string()),
+  missingSkills: z.array(z.string()),
+  bullets: z.array(groundedLine),
   coldEmail: z.object({ subject: z.string().min(1), body: z.string().min(1) }),
   linkedinNote: z.string().min(1),
   followUps: z.array(z.object({ day: z.number().int(), subject: z.string(), body: z.string() })).length(2),
