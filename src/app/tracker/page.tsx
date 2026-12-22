@@ -37,12 +37,12 @@ export default async function TrackerPage() {
       <main className="mx-auto max-w-5xl px-4 pb-20 pt-10 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight">Your applications</h1>
+            <h1 className="font-display text-4xl font-bold uppercase tracking-tight">Your applications</h1>
             <p className="mt-1 text-sm text-muted">
-              {rows.length} kits · {due > 0 ? `${due} follow-up${due === 1 ? "" : "s"} due today` : "no follow-ups due"}
+              {rows.length} {rows.length === 1 ? "kit" : "kits"} · {due > 0 ? `${due} follow-up${due === 1 ? "" : "s"} due today` : "no follow-ups due"}
             </p>
           </div>
-          <Link href="/" className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:opacity-90">New kit</Link>
+          <Link href="/" className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-fg transition hover:brightness-110">New kit</Link>
         </div>
 
         {rows.length === 0 ? (

@@ -15,11 +15,11 @@ const TABS = [
 type TabId = (typeof TABS)[number]["id"];
 
 function ScoreBadge({ score }: { score: number }) {
-  const tone = score >= 75 ? "bg-good-soft text-good" : score >= 50 ? "bg-warn-soft text-warn" : "bg-red-50 text-red-700";
+  const tone = score >= 75 ? "bg-good-soft text-good" : score >= 50 ? "bg-warn-soft text-warn" : "bg-danger-soft text-danger";
   const verdict = score >= 75 ? "Strong fit" : score >= 50 ? "Decent fit" : "Long shot";
   return (
     <div className={`flex items-baseline gap-2 rounded-lg px-3 py-2 ${tone}`}>
-      <span className="text-2xl font-semibold tabular-nums">{score}</span>
+      <span className="font-display text-4xl font-bold tabular-nums">{score}</span>
       <span className="text-sm font-medium">/ 100 · {verdict}</span>
     </div>
   );
@@ -27,7 +27,7 @@ function ScoreBadge({ score }: { score: number }) {
 
 function Block({ title, text }: { title?: string; text: string }) {
   return (
-    <div className="rounded-lg border border-border bg-surface p-4">
+    <div className="rounded-xl border border-border bg-surface-2 p-4">
       <div className="mb-2 flex items-center justify-between gap-3">
         {title ? <p className="text-sm font-medium">{title}</p> : <span />}
         <CopyButton text={text} />
@@ -41,11 +41,11 @@ export function KitResult({ kit, footer }: { kit: Kit; footer?: React.ReactNode 
   const [tab, setTab] = useState<TabId>("email");
 
   return (
-    <section aria-label="Your application kit" className="rounded-2xl border border-border bg-surface p-5 shadow-sm">
+    <section aria-label="Your application kit" className="rounded-2xl border border-border bg-surface p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-xs font-medium uppercase tracking-wide text-muted">Your kit for</p>
-          <h2 className="mt-1 text-lg font-semibold">
+          <h2 className="mt-1 font-display text-3xl font-bold tracking-tight">
             {kit.role} · {kit.company}
           </h2>
         </div>
@@ -96,12 +96,12 @@ export function KitResult({ kit, footer }: { kit: Kit; footer?: React.ReactNode 
               Every bullet is traced to a line in your resume. Anything we couldn&apos;t trace was removed.
             </p>
             {kit.bullets.map((b) => (
-              <div key={b.text} className="rounded-lg border border-border bg-surface p-4">
+              <div key={b.text} className="rounded-xl border border-border bg-surface-2 p-4">
                 <div className="flex items-start justify-between gap-3">
                   <p className="text-sm leading-6">{b.text}</p>
                   <CopyButton text={b.text} />
                 </div>
-                <p className="mt-2 border-l-2 border-good pl-2 text-xs text-muted">From your resume: “{b.source}”</p>
+                <p className="mt-2 border-l-2 border-good pl-2 text-xs text-muted">From your resume: “{b.source.replace(/^[\s•\-–*]+/, "")}”</p>
               </div>
             ))}
           </>

@@ -11,7 +11,7 @@ export function SignOutButton() {
         await createBrowserSupabase().auth.signOut();
         router.refresh();
       }}
-      className="font-medium text-muted hover:text-foreground"
+      className="rounded-md px-2.5 py-1.5 font-medium text-muted hover:bg-surface hover:text-foreground"
     >
       Sign out
     </button>

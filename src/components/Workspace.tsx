@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Eye, Loader2, Sparkles } from "lucide-react";
 import type { Kit } from "@/lib/kit";
@@ -39,6 +39,13 @@ export function Workspace({ signedIn, initialCredits }: { signedIn: boolean; ini
   const [showAuth, setShowAuth] = useState(false);
   const [showPaywall, setShowPaywall] = useState(false);
   const [sent, setSent] = useState(false);
+  const topRef = useRef<HTMLDivElement>(null);
+
+  // Every screen change brings the workspace (not the hero) into view.
+  const showScreen = (next: Screen) => {
+    setScreen(next);
+    requestAnimationFrame(() => topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  };
 
   // Keep the resume and job post in the browser, so they survive sign-in and come back next visit.
   useEffect(() => {
@@ -99,8 +106,7 @@ export function Workspace({ signedIn, initialCredits }: { signedIn: boolean; ini
       setKitId(data.kitId);
       setCredits(data.credits);
       setJd(""); // The job post is used up; the resume stays for the next one.
-      setScreen("result");
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      showScreen("result");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong");
     } finally {
@@ -118,9 +124,8 @@ export function Workspace({ signedIn, initialCredits }: { signedIn: boolean; ini
   }
 
   function backToInput() {
-    setScreen("input");
     setError(null);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    showScreen("input");
   }
 
   if (screen === "example" || screen === "result") {
@@ -128,9 +133,9 @@ export function Workspace({ signedIn, initialCredits }: { signedIn: boolean; ini
     const shown = isExample ? SAMPLE_KIT : kit;
     if (!shown) return null;
     return (
-      <div className="space-y-4">
+      <div ref={topRef} className="scroll-mt-20 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <button onClick={backToInput} className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-2 text-sm font-medium hover:bg-background">
+          <button onClick={backToInput} className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-2 text-sm font-medium hover:border-accent">
             <ArrowLeft size={16} /> {isExample ? "Back" : "New kit"}
           </button>
           {isExample && (
@@ -145,14 +150,14 @@ export function Workspace({ signedIn, initialCredits }: { signedIn: boolean; ini
             isExample ? (
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-sm text-muted">Like it? Upload your resume and a job post to get yours.</p>
-                <button onClick={backToInput} className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:opacity-90">Make mine</button>
+                <button onClick={backToInput} className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-fg transition hover:brightness-110">Make mine</button>
               </div>
             ) : (
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-sm text-muted">Sent it? Track it and we&apos;ll show when to follow up.</p>
                 <div className="flex gap-2">
-                  {sent && <button onClick={() => router.push("/tracker")} className="rounded-lg border border-border px-4 py-2 text-sm font-medium hover:bg-background">Open tracker</button>}
-                  <button onClick={markSent} disabled={sent || !kitId} className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-60">
+                  {sent && <button onClick={() => router.push("/tracker")} className="rounded-lg border border-border px-4 py-2 text-sm font-medium hover:border-accent">Open tracker</button>}
+                  <button onClick={markSent} disabled={sent || !kitId} className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-fg transition hover:brightness-110 disabled:opacity-60">
                     {sent ? "Added to tracker ✓" : "Mark as sent"}
                   </button>
                 </div>
@@ -165,7 +170,7 @@ export function Workspace({ signedIn, initialCredits }: { signedIn: boolean; ini
   }
 
   return (
-    <div className="space-y-5">
+    <div ref={topRef} className="scroll-mt-20 space-y-5">
       <div className="grid gap-4 md:grid-cols-2">
         <SourceInput
           step={1}
@@ -189,8 +194,8 @@ export function Workspace({ signedIn, initialCredits }: { signedIn: boolean; ini
 
       <div className="flex flex-col items-stretch gap-3 rounded-2xl border border-border bg-surface p-5 sm:flex-row sm:items-center">
         <div className="flex-1">
-          <p className="font-semibold">3. Get your kit</p>
-          <p className="text-sm text-muted">
+          <p className="flex items-center gap-2 font-semibold"><span className="flex h-8 w-8 items-center justify-center rounded-full bg-accent-soft font-display text-lg font-bold text-accent">3</span> Get your kit</p>
+          <p className="mt-1 pl-10 text-sm text-muted">
             {loading
               ? PROGRESS[progress]
               : ready
@@ -198,13 +203,13 @@ export function Workspace({ signedIn, initialCredits }: { signedIn: boolean; ini
                 : "Add your resume and the job description to continue."}
           </p>
         </div>
-        <button onClick={() => setScreen("example")} disabled={loading} className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-border px-4 py-2.5 text-sm font-medium hover:bg-background disabled:opacity-50">
+        <button onClick={() => showScreen("example")} disabled={loading} className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-border bg-surface-2 px-4 py-2.5 text-sm font-medium hover:border-accent disabled:opacity-50">
           <Eye size={16} /> See an example
         </button>
         <button
           onClick={generate}
           disabled={loading || !ready}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-40"
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-6 py-2.5 text-sm font-bold text-accent-fg shadow-[0_0_28px_rgba(227,137,74,0.35)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-muted disabled:shadow-none"
         >
           {loading ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
           {loading ? "Writing…" : signedIn ? "Generate my kit" : "Sign in & generate"}
@@ -217,7 +222,7 @@ export function Workspace({ signedIn, initialCredits }: { signedIn: boolean; ini
           {credits === 0 && <button onClick={() => setShowPaywall(true)} className="ml-2 font-medium text-accent hover:underline">Get more</button>}
         </p>
       )}
-      {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+      {error && <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p>}
 
       {showAuth && (
         <AuthModal
