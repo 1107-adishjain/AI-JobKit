@@ -34,7 +34,7 @@ export default async function TrackerPage() {
   return (
     <>
       <Header email={user.email ?? null} />
-      <main className="mx-auto max-w-5xl px-4 pb-20 pt-10 sm:px-6">
+      <main className="animate-fade-up mx-auto max-w-5xl px-4 pb-20 pt-10 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="font-display text-4xl font-bold uppercase tracking-tight">Your applications</h1>
@@ -60,20 +60,30 @@ export default async function TrackerPage() {
                   <th className="px-4 py-3 font-medium">Status</th>
                   <th className="px-4 py-3 font-medium">Next step</th>
                   <th className="px-4 py-3 font-medium">Created</th>
+                  <th className="px-4 py-3 font-medium"><span className="sr-only">Open</span></th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((k) => {
                   const next = followUpDue(k.status, k.sent_at);
                   return (
-                    <tr key={k.id} className="border-b border-border last:border-0">
-                      <td className="px-4 py-3 font-medium">{k.company}</td>
-                      <td className="px-4 py-3 text-muted">{k.role}</td>
+                    <tr key={k.id} className="border-b border-border transition-colors last:border-0 hover:bg-surface-2">
+                      <td className="px-4 py-3 font-medium">
+                        <Link href={`/kit/${k.id}`} className="hover:text-accent">{k.company}</Link>
+                      </td>
+                      <td className="px-4 py-3 text-muted">
+                        <Link href={`/kit/${k.id}`} className="hover:text-foreground">{k.role}</Link>
+                      </td>
                       <td className="px-4 py-3"><StatusSelect id={k.id} status={k.status} /></td>
                       <td className="px-4 py-3">
                         {next ? <span className="rounded-full bg-warn-soft px-2.5 py-0.5 text-xs font-medium text-warn">{next}</span> : <span className="text-muted">-</span>}
                       </td>
                       <td className="px-4 py-3 text-muted tabular-nums">{new Date(k.created_at).toLocaleDateString("en-IN")}</td>
+                      <td className="px-4 py-3 text-right">
+                        <Link href={`/kit/${k.id}`} className="whitespace-nowrap rounded-lg border border-border bg-surface-2 px-3 py-1.5 text-xs font-semibold transition hover:border-accent hover:text-accent">
+                          View kit
+                        </Link>
+                      </td>
                     </tr>
                   );
                 })}
