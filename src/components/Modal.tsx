@@ -36,10 +36,10 @@ export function Modal({ titleId, onClose, children, width = "sm" }: Props) {
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
-      className="fixed inset-0 z-[100] flex items-start justify-center overflow-y-auto bg-black/70 p-4 backdrop-blur-sm sm:items-center"
+      className="animate-fade-in fixed inset-0 z-[100] flex items-start justify-center overflow-y-auto bg-black/70 p-4 backdrop-blur-sm sm:items-center"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div className={`relative my-8 w-full rounded-2xl border border-border bg-surface p-6 shadow-2xl ${width === "lg" ? "max-w-lg" : "max-w-sm"}`}>
+      <div className={`animate-fade-up relative my-8 w-full rounded-2xl border border-border bg-surface p-6 shadow-2xl ${width === "lg" ? "max-w-lg" : "max-w-sm"}`}>
         <button onClick={onClose} aria-label="Close" className="absolute right-4 top-4 rounded-md p-1 text-muted hover:bg-surface-2 hover:text-foreground">
           <X size={18} />
         </button>

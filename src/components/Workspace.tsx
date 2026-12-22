@@ -133,7 +133,7 @@ export function Workspace({ signedIn, initialCredits }: { signedIn: boolean; ini
     const shown = isExample ? SAMPLE_KIT : kit;
     if (!shown) return null;
     return (
-      <div ref={topRef} className="scroll-mt-20 space-y-4">
+      <div ref={topRef} key="result" className="animate-fade-up scroll-mt-20 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <button onClick={backToInput} className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-2 text-sm font-medium hover:border-accent">
             <ArrowLeft size={16} /> {isExample ? "Back" : "New kit"}
@@ -170,7 +170,7 @@ export function Workspace({ signedIn, initialCredits }: { signedIn: boolean; ini
   }
 
   return (
-    <div ref={topRef} className="scroll-mt-20 space-y-5">
+    <div ref={topRef} key="input" className="animate-fade-up scroll-mt-20 space-y-5">
       <div className="grid gap-4 md:grid-cols-2">
         <SourceInput
           step={1}
@@ -209,7 +209,7 @@ export function Workspace({ signedIn, initialCredits }: { signedIn: boolean; ini
         <button
           onClick={generate}
           disabled={loading || !ready}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-6 py-2.5 text-sm font-bold text-accent-fg shadow-[0_0_28px_rgba(227,137,74,0.35)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-muted disabled:shadow-none"
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-6 py-2.5 text-sm font-bold text-accent-fg shadow-[0_6px_24px_-6px_rgba(220,138,82,0.45)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-muted disabled:shadow-none"
         >
           {loading ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
           {loading ? "Writing…" : signedIn ? "Generate my kit" : "Sign in & generate"}

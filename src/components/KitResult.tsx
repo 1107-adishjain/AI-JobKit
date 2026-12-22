@@ -52,6 +52,13 @@ export function KitResult({ kit, footer }: { kit: Kit; footer?: React.ReactNode 
         <ScoreBadge score={kit.matchScore} />
       </div>
 
+      {kit.matchScore < 40 && (
+        <p className="mt-4 rounded-xl border border-warn/30 bg-warn-soft px-4 py-3 text-sm text-warn">
+          This role is a long shot for your current resume. The outreach below is honest about that, but roles that
+          match your skills will get far more replies.
+        </p>
+      )}
+
       <div className="mt-4 flex flex-wrap gap-1.5">
         {kit.matchedSkills.map((s) => (
           <span key={s} className="rounded-full bg-good-soft px-2.5 py-0.5 text-xs font-medium text-good">{s}</span>
@@ -79,7 +86,7 @@ export function KitResult({ kit, footer }: { kit: Kit; footer?: React.ReactNode 
         ))}
       </div>
 
-      <div className="mt-4 space-y-3">
+      <div key={tab} className="animate-fade-in mt-4 space-y-3">
         {tab === "email" && <Block title={`Subject: ${kit.coldEmail.subject}`} text={kit.coldEmail.body} />}
         {tab === "linkedin" && (
           <>
@@ -95,6 +102,12 @@ export function KitResult({ kit, footer }: { kit: Kit; footer?: React.ReactNode 
               <ShieldCheck size={14} className="text-good" />
               Every bullet is traced to a line in your resume. Anything we couldn&apos;t trace was removed.
             </p>
+            {kit.bullets.length === 0 && (
+              <p className="rounded-xl border border-border bg-surface-2 p-4 text-sm text-muted">
+                None of your resume lines match this job closely enough to tailor. We don&apos;t invent experience, so
+                there are no bullets here. Check the missing skills above.
+              </p>
+            )}
             {kit.bullets.map((b) => (
               <div key={b.text} className="rounded-xl border border-border bg-surface-2 p-4">
                 <div className="flex items-start justify-between gap-3">

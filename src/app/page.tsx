@@ -20,7 +20,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
     <>
       <Header email={user?.email ?? null} />
       <div className="hero-glow">
-        <main className="mx-auto max-w-5xl px-4 pb-24 pt-10 sm:px-6 sm:pt-16">
+        <main className="animate-fade-up mx-auto max-w-5xl px-4 pb-24 pt-10 sm:px-6 sm:pt-16">
           <div className="mx-auto max-w-3xl text-center">
             <p className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-muted">
               <span className="h-1.5 w-1.5 rounded-full bg-accent" /> Built for job seekers sending 20+ applications a week
