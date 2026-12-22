@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { kitInputSchema } from "@/lib/kit";
-import { generateKit, KitGenerationError } from "@/lib/gemini";
+import { generateKit, KitGenerationError, ModelUnavailableError } from "@/lib/gemini";
 import { createAdminClient, createUserClient } from "@/lib/supabase/server";
 
 export const maxDuration = 60;
@@ -49,9 +49,11 @@ export async function POST(request: Request) {
     // The user got nothing, so give the credit back.
     await admin.rpc("refund_credit", { p_user: user.id });
     console.error("kit generation failed", error);
-    const message = error instanceof KitGenerationError
-      ? "We couldn't build a reliable kit from that. Check that the resume and job description are complete, then try again. Your credit was refunded."
-      : "Something went wrong. Your credit was refunded.";
+    const message = error instanceof ModelUnavailableError || (error instanceof Error && error.name === "TimeoutError")
+      ? "Our AI provider is busy right now. Please try again in a minute. Your credit was refunded."
+      : error instanceof KitGenerationError
+        ? "We couldn't build a reliable kit from that. Check that the resume and job description are complete, then try again. Your credit was refunded."
+        : "Something went wrong. Your credit was refunded.";
     return NextResponse.json({ error: message }, { status: 502 });
   }
 }

@@ -60,34 +60,50 @@ const RESPONSE_SCHEMA = {
 };
 
 export class KitGenerationError extends Error {}
+/** The model service was busy or down. Not the user's input, so worth retrying later. */
+export class ModelUnavailableError extends KitGenerationError {}
+
+const RETRY_STATUSES = new Set([429, 500, 502, 503, 504]);
+const RETRY_DELAYS_MS = [1500, 3500];
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export async function generateKit(input: KitInput): Promise<Kit> {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) throw new KitGenerationError("GEMINI_API_KEY is not set");
 
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
-    {
+  const body = JSON.stringify({
+    systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+    contents: [{
+      role: "user",
+      parts: [{ text: `RESUME:\n${input.resume}\n\nJOB DESCRIPTION:\n${input.jobDescription}` }],
+    }],
+    generationConfig: {
+      temperature: 0.4,
+      responseMimeType: "application/json",
+      responseSchema: RESPONSE_SCHEMA,
+    },
+  });
+
+  // Gemini returns 503 when it is overloaded. Retry a couple of times with a
+  // short backoff before telling the user.
+  let res: Response | null = null;
+  for (let attempt = 0; attempt <= RETRY_DELAYS_MS.length; attempt++) {
+    res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
       signal: AbortSignal.timeout(TIMEOUT_MS),
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-        contents: [{
-          role: "user",
-          parts: [{ text: `RESUME:\n${input.resume}\n\nJOB DESCRIPTION:\n${input.jobDescription}` }],
-        }],
-        generationConfig: {
-          temperature: 0.4,
-          responseMimeType: "application/json",
-          responseSchema: RESPONSE_SCHEMA,
-        },
-      }),
-    },
-  );
+      body,
+    });
+    if (res.ok || !RETRY_STATUSES.has(res.status) || attempt === RETRY_DELAYS_MS.length) break;
+    console.warn(`Gemini ${res.status}, retrying (attempt ${attempt + 1})`);
+    await sleep(RETRY_DELAYS_MS[attempt]);
+  }
 
-  if (!res.ok) {
-    throw new KitGenerationError(`Gemini returned ${res.status}: ${(await res.text()).slice(0, 300)}`);
+  if (!res || !res.ok) {
+    const status = res?.status ?? 0;
+    const detail = res ? (await res.text()).slice(0, 300) : "no response";
+    const ErrorType = RETRY_STATUSES.has(status) ? ModelUnavailableError : KitGenerationError;
+    throw new ErrorType(`Gemini returned ${status}: ${detail}`);
   }
 
   const data = await res.json();
