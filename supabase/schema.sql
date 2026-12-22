@@ -94,7 +94,7 @@ create policy "own kits read" on public.kits for select using (auth.uid() = user
 drop policy if exists "own kits insert" on public.kits;
 create policy "own kits insert" on public.kits for insert with check (auth.uid() = user_id);
 drop policy if exists "own kits update" on public.kits;
-create policy "own kits update" on public.kits for update using (auth.uid() = user_id);
+create policy "own kits update" on public.kits for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
 drop policy if exists "own kits delete" on public.kits;
 create policy "own kits delete" on public.kits for delete using (auth.uid() = user_id);
 
