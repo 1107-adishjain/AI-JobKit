@@ -8,7 +8,9 @@ import { CopyButton } from "./CopyButton";
 const TABS = [
   { id: "email", label: "Cold email" },
   { id: "linkedin", label: "LinkedIn note" },
+  { id: "referral", label: "Referral ask" },
   { id: "followups", label: "Follow-ups" },
+  { id: "why", label: "\u201cWhy us?\u201d answer" },
   { id: "bullets", label: "Resume bullets" },
   { id: "cover", label: "Cover letter" },
 ] as const;
@@ -25,20 +27,25 @@ function ScoreBadge({ score }: { score: number }) {
   );
 }
 
-function Block({ title, text }: { title?: string; text: string }) {
+function Block({ title, text, hint }: { title?: string; text: string; hint?: string }) {
   return (
     <div className="rounded-xl border border-border bg-surface-2 p-4">
-      <div className="mb-2 flex items-center justify-between gap-3">
-        {title ? <p className="text-sm font-medium">{title}</p> : <span />}
-        <CopyButton text={text} />
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          {title && <p className="mb-2 text-sm font-medium">{title}</p>}
+          <p className="whitespace-pre-wrap text-sm leading-6 text-foreground">{text}</p>
+        </div>
+        <CopyButton text={title?.startsWith("Subject: ") ? `${title}\n\n${text}` : text} />
       </div>
-      <p className="whitespace-pre-wrap text-sm leading-6 text-foreground">{text}</p>
+      {hint && <p className="mt-3 text-xs text-muted">{hint}</p>}
     </div>
   );
 }
 
-export function KitResult({ kit, footer }: { kit: Kit; footer?: React.ReactNode }) {
+export function KitResult({ kit, footer, extra }: { kit: Kit; footer?: React.ReactNode; extra?: React.ReactNode }) {
   const [tab, setTab] = useState<TabId>("email");
+  // Kits saved before referral / why-us existed have them empty: hide those tabs.
+  const tabs = TABS.filter((t) => (t.id === "referral" ? kit.referralNote : t.id === "why" ? kit.whyCompany : true));
 
   return (
     <section aria-label="Your application kit" className="rounded-2xl border border-border bg-surface p-5 sm:p-6">
@@ -70,8 +77,10 @@ export function KitResult({ kit, footer }: { kit: Kit; footer?: React.ReactNode 
         ))}
       </div>
 
+      {extra}
+
       <div role="tablist" className="mt-5 flex gap-1 overflow-x-auto border-b border-border">
-        {TABS.map((t) => (
+        {tabs.map((t) => (
           <button
             key={t.id}
             role="tab"
@@ -89,10 +98,13 @@ export function KitResult({ kit, footer }: { kit: Kit; footer?: React.ReactNode 
       <div key={tab} className="animate-fade-in mt-4 space-y-3">
         {tab === "email" && <Block title={`Subject: ${kit.coldEmail.subject}`} text={kit.coldEmail.body} />}
         {tab === "linkedin" && (
-          <>
-            <Block text={kit.linkedinNote} />
-            <p className="text-xs text-muted">{kit.linkedinNote.length} / 300 characters, fits a LinkedIn connection note.</p>
-          </>
+          <Block text={kit.linkedinNote} hint={`${kit.linkedinNote.length} / 300 characters, fits a LinkedIn connection note.`} />
+        )}
+        {tab === "referral" && (
+          <Block text={kit.referralNote} hint="Send this to an engineer who works there. A referral gets far more replies than a cold application." />
+        )}
+        {tab === "why" && (
+          <Block text={kit.whyCompany} hint={'Paste into the "Why do you want to work here?" field on the application form.'} />
         )}
         {tab === "followups" &&
           kit.followUps.map((f) => <Block key={f.day} title={`Day ${f.day} · ${f.subject}`} text={f.body} />)}

@@ -61,6 +61,10 @@ Riya`,
   },
   linkedinNote:
     "Hi! I'm Riya, a 2027 CS student who built idempotent payment integrations in Node.js at a fintech. Coinbook's backend intern role fits that closely. I'd love to connect and learn more.",
+  referralNote:
+    "Hi! I'm Riya, a 2027 CS student. I saw Coinbook is hiring a Software Engineer Intern (Backend) for the payments ledger team. At PayLane, a fintech, I built payment provider integrations in Node.js with request signing and idempotent retries, which is close to what the role describes. Would you be open to referring me? I can send my resume and a short note so it takes you less than a minute. Thank you either way!",
+  whyCompany:
+    "Coinbook is building the payments ledger, the part of a fintech product where correctness matters most. A ledger has to be right every time, and that is the work I enjoy. During my internship at PayLane I built payment provider integrations in Node.js with request signing and idempotent retries, and I added Redis-based locking so a payout batch could never run twice. I want to keep growing as a backend engineer on systems where reliability is the product, and Coinbook's focus on scaling ledger APIs is exactly that.",
   followUps: [
     {
       day: 3,
@@ -75,11 +79,13 @@ Riya`,
   ],
   coverLetter: `Dear Coinbook team,
 
-I'm applying for the Software Engineer Intern (Backend) role. As a backend intern at PayLane, I built payment provider integrations in Node.js with request signing and idempotent retries.
+I'm applying for the Software Engineer Intern (Backend) role. Your job post describes building and scaling the APIs behind a payments ledger, where idempotency and retries are must-haves. That is exactly the kind of work I spent my internship on, and I'd like to keep doing it on a product people trust with their money.
 
-I also added Redis-based locking to a cron worker so a payout batch could never run twice, and wrote 40+ unit tests for the settlement service. Outside work, I built RateGuard, a distributed rate limiter in Go using Redis and Lua.
+You ask for Node.js and a solid understanding of idempotency and retries. At PayLane, a fintech, I built payment provider integrations in Node.js with request signing and idempotent retries, so a request that times out can be sent again without paying anyone twice. Getting that right meant thinking through every failure path, not just the happy one.
 
-I'd love to bring this care for correctness to your payments ledger.
+You also want comfort with SQL databases and, ideally, Redis. I added Redis-based locking to a cron worker so a payout batch could never run twice, even when two workers started at once, and I wrote 40+ unit tests for the settlement service using Jest. Outside work I built RateGuard, a distributed rate limiter in Go using Redis and Lua scripts, which taught me how to keep shared state correct across many instances.
+
+I'd love to bring this care for correctness to Coinbook's ledger. I'm available for the 6-month internship and happy to walk you through any of this work on a call.
 
 Sincerely,
 Riya Sharma`,

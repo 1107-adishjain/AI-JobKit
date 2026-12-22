@@ -23,6 +23,9 @@ export const kitSchema = z.object({
   bullets: z.array(groundedLine),
   coldEmail: z.object({ subject: z.string().min(1), body: z.string().min(1) }),
   linkedinNote: z.string().min(1),
+  // Added later: kits saved before these existed parse with an empty string.
+  referralNote: z.string().default(""),
+  whyCompany: z.string().default(""),
   followUps: z.array(z.object({ day: z.number().int(), subject: z.string(), body: z.string() })).length(2),
   coverLetter: z.string().min(1),
 });

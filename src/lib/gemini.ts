@@ -1,26 +1,38 @@
 import "server-only";
 import { kitSchema, LINKEDIN_NOTE_LIMIT, type Kit, type KitInput } from "./kit";
-import { isGrounded, numbersAreBacked } from "./grounding";
+import { callGemini, KitGenerationError } from "./ai";
+import { enforceRules, inventedNumbers, kitProse } from "./rules";
 
-const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
-const TIMEOUT_MS = 45_000;
+export { KitGenerationError, ModelUnavailableError } from "./ai";
 
 const SYSTEM_PROMPT = `You help a job seeker apply to one specific job.
-You get their resume and a job description. Write outreach that gets a reply from a real person.
+You get their resume and a job description. Write material that gets a reply from a real person.
 
 Hard rules:
 - Use ONLY facts that are in the resume. Never invent skills, tools, numbers, companies, titles or dates.
+- Never use a number that is not in the resume or the job description.
 - For every bullet, "source" must be copied word for word from the resume line it is based on.
 - If the job wants something the resume lacks, put it in missingSkills. Never claim it.
-- Be specific to this company and role. No generic filler ("I am passionate about...", "dynamic team").
-- coldEmail: under 120 words, addressed to the hiring manager or founder, with a clear ask for a short call.
+- Be specific to this company and role. No generic filler ("I am passionate about...", "dynamic team", "I am writing to express").
+
+What to write:
+- coldEmail: under 130 words, to the hiring manager or founder. Open with why this role, give the single strongest
+  matching proof from the resume, end with a clear ask for a 15-minute call.
 - linkedinNote: under ${LINKEDIN_NOTE_LIMIT} characters, friendly, no links.
+- referralNote: a LinkedIn message (80-130 words) to an engineer who works at the company, asking if they would
+  refer the candidate. Polite, specific about the role, mentions one strong proof, makes it easy to say yes.
+- whyCompany: an answer (100-150 words) to the application-form question "Why do you want to work here?",
+  tied to what the job description says the company does, plus how the candidate's real experience fits.
 - followUps: exactly two short polite follow-up emails, for day 3 and day 7, each under 60 words.
-- coverLetter: under 250 words, 3 short paragraphs.
+- coverLetter: 260-340 words, exactly 4 paragraphs separated by a blank line ("\n\n"), then a sign-off line.
+  Never open with "I am writing to apply" or "I am writing to express". Open with something specific to this company.
+  1) A specific opening: the role, and what in the job description drew the candidate.
+  2) and 3) Each takes one key requirement from the job description and proves it with concrete work from the resume
+     (what was built, with which tools, and the result if the resume states one).
+  4) A confident close with a clear next step.
 - matchScore: an honest 0-100 fit based on how many of the job's must-haves the resume covers.
 - company and role: taken from the job description ("Unknown company" if it is not named).`;
 
-// The JSON shape Gemini must return (Gemini's OpenAPI-subset schema).
 const RESPONSE_SCHEMA = {
   type: "OBJECT",
   properties: {
@@ -43,6 +55,8 @@ const RESPONSE_SCHEMA = {
       required: ["subject", "body"],
     },
     linkedinNote: { type: "STRING" },
+    referralNote: { type: "STRING" },
+    whyCompany: { type: "STRING" },
     followUps: {
       type: "ARRAY",
       items: {
@@ -54,100 +68,49 @@ const RESPONSE_SCHEMA = {
     coverLetter: { type: "STRING" },
   },
   required: [
-    "company", "role", "matchScore", "matchedSkills", "missingSkills",
-    "bullets", "coldEmail", "linkedinNote", "followUps", "coverLetter",
+    "company", "role", "matchScore", "matchedSkills", "missingSkills", "bullets",
+    "coldEmail", "linkedinNote", "referralNote", "whyCompany", "followUps", "coverLetter",
   ],
 };
 
-export class KitGenerationError extends Error {}
-/** The model service was busy or down. Not the user's input, so worth retrying later. */
-export class ModelUnavailableError extends KitGenerationError {}
-
-const RETRY_STATUSES = new Set([429, 500, 502, 503, 504]);
-const RETRY_DELAYS_MS = [1500, 3500];
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-export async function generateKit(input: KitInput): Promise<Kit> {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) throw new KitGenerationError("GEMINI_API_KEY is not set");
-
-  const body = JSON.stringify({
-    systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-    contents: [{
-      role: "user",
-      parts: [{ text: `RESUME:\n${input.resume}\n\nJOB DESCRIPTION:\n${input.jobDescription}` }],
-    }],
-    generationConfig: {
-      temperature: 0.4,
-      responseMimeType: "application/json",
-      responseSchema: RESPONSE_SCHEMA,
-    },
-  });
-
-  // Gemini returns 503 when it is overloaded. Retry a couple of times with a
-  // short backoff before telling the user.
-  let res: Response | null = null;
-  for (let attempt = 0; attempt <= RETRY_DELAYS_MS.length; attempt++) {
-    res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-      body,
-    });
-    if (res.ok || !RETRY_STATUSES.has(res.status) || attempt === RETRY_DELAYS_MS.length) break;
-    console.warn(`Gemini ${res.status}, retrying (attempt ${attempt + 1})`);
-    await sleep(RETRY_DELAYS_MS[attempt]);
-  }
-
-  if (!res || !res.ok) {
-    const status = res?.status ?? 0;
-    const detail = res ? (await res.text()).slice(0, 300) : "no response";
-    const ErrorType = RETRY_STATUSES.has(status) ? ModelUnavailableError : KitGenerationError;
-    throw new ErrorType(`Gemini returned ${status}: ${detail}`);
-  }
-
-  const data = await res.json();
-  // Thinking models can return several parts. Keep only the answer text, not the thoughts.
-  const parts: Array<{ text?: unknown; thought?: boolean }> = data?.candidates?.[0]?.content?.parts ?? [];
-  const raw = parts
-    .filter((p) => !p.thought && typeof p.text === "string")
-    .map((p) => p.text as string)
-    .join("");
-  if (!raw) throw new KitGenerationError("Gemini returned no content");
-
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    throw new KitGenerationError("Gemini returned invalid JSON");
-  }
-
-  const result = kitSchema.safeParse(parsed);
-  if (!result.success) throw new KitGenerationError(`Unexpected kit shape: ${result.error.message}`);
-  return enforceRules(result.data, input.resume);
+async function attempt(input: KitInput, feedback?: string): Promise<Kit> {
+  const user = `RESUME:\n${input.resume}\n\nJOB DESCRIPTION:\n${input.jobDescription}` + (feedback ? `\n\n${feedback}` : "");
+  const parsed = kitSchema.safeParse(await callGemini({ system: SYSTEM_PROMPT, user, schema: RESPONSE_SCHEMA }));
+  if (!parsed.success) throw new KitGenerationError(`Unexpected kit shape: ${parsed.error.message}`);
+  return enforceRules(parsed.data, input.resume);
 }
 
-/** Drop invented claims and enforce limits the model may have ignored. */
-function enforceRules(kit: Kit, resume: string): Kit {
-  // A resume with nothing relevant can end with zero bullets. That's an honest
-  // answer, so we return it instead of failing; the UI explains it.
-  const bullets = kit.bullets
-    .filter((b) => isGrounded(b.source, resume) && numbersAreBacked(b.text, b.source))
-    .slice(0, 6);
+const COVER_MIN_WORDS = 200;
 
-  let linkedinNote = kit.linkedinNote.trim();
-  if (linkedinNote.length > LINKEDIN_NOTE_LIMIT) {
-    const cut = linkedinNote.slice(0, LINKEDIN_NOTE_LIMIT);
-    linkedinNote = cut.slice(0, Math.max(cut.lastIndexOf("."), cut.lastIndexOf(" "))).trim();
+/** Problems worth one more attempt: invented numbers (a must-fix), or a cover letter that is flat or thin. */
+function problems(kit: Kit, sources: string) {
+  const invented = inventedNumbers(kitProse(kit), sources);
+  const paragraphs = kit.coverLetter.split(/\n\s*\n/).filter((p) => p.trim()).length;
+  const words = kit.coverLetter.trim().split(/\s+/).length;
+  return { invented, flatCover: paragraphs < 3, shortCover: words < COVER_MIN_WORDS };
+}
+
+export async function generateKit(input: KitInput): Promise<Kit> {
+  const sources = `${input.resume}\n${input.jobDescription}`;
+  const kit = await attempt(input);
+  const first = problems(kit, sources);
+  if (first.invented.length === 0 && !first.flatCover && !first.shortCover) return kit;
+
+  const notes: string[] = [];
+  if (first.invented.length > 0) {
+    notes.push(`Your previous answer used these numbers, which are not in the resume or job description: ${first.invented.join(", ")}. Do not use them.`);
   }
+  if (first.flatCover) notes.push('The cover letter must be 4 paragraphs separated by blank lines ("\\n\\n").');
+  if (first.shortCover) {
+    notes.push("The cover letter was too short. Write 260-340 words: give each of the two middle paragraphs a concrete project or task from the resume, what was built and with which tools.");
+  }
+  console.warn("regenerating kit:", notes.join(" "));
 
-  return {
-    ...kit,
-    matchScore: Math.min(100, Math.max(0, kit.matchScore)),
-    matchedSkills: kit.matchedSkills.slice(0, 15),
-    missingSkills: kit.missingSkills.slice(0, 10),
-    bullets,
-    linkedinNote,
-    followUps: kit.followUps.map((f, i) => ({ ...f, day: i === 0 ? 3 : 7 })),
-  };
+  const retry = await attempt(input, `IMPORTANT: ${notes.join(" ")}`);
+  const second = problems(retry, sources);
+  // Invented numbers are a false claim, so they fail the request. Formatting alone does not.
+  if (second.invented.length > 0) {
+    throw new KitGenerationError(`Kit kept using invented numbers: ${second.invented.join(", ")}`);
+  }
+  return retry;
 }
