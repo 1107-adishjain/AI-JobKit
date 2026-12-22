@@ -3,6 +3,7 @@ import { LandingSections } from "@/components/LandingSections";
 import { Workspace } from "@/components/Workspace";
 import { Header } from "@/components/Header";
 import { createUserClient } from "@/lib/supabase/server";
+import { getAccount } from "@/lib/account";
 
 export const dynamic = "force-dynamic";
 
@@ -11,11 +12,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
   const supabase = await createUserClient();
   const { data: { user } } = await supabase.auth.getUser();
 
-  let credits: number | null = null;
-  if (user) {
-    const { data } = await supabase.from("profiles").select("credits").eq("id", user.id).single();
-    credits = data?.credits ?? 0;
-  }
+  const account = user ? await getAccount(supabase, user.id) : null;
+  const credits = account?.credits ?? null;
 
   return (
     <>
@@ -47,7 +45,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
           )}
 
           <div className="mt-12">
-            <Workspace signedIn={!!user} initialCredits={credits} />
+            <Workspace signedIn={!!user} initialCredits={credits} isPro={account?.isPro ?? false} />
           </div>
 
           <LandingSections />

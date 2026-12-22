@@ -9,6 +9,7 @@ import { createBrowserSupabase } from "@/lib/supabase/client";
 import { AuthModal } from "./AuthModal";
 import { KitResult } from "./KitResult";
 import { Paywall } from "./Paywall";
+import { PremiumDocs } from "./PremiumDocs";
 import { SourceInput } from "./SourceInput";
 
 const RESUME_KEY = "jobkit.resume";
@@ -25,7 +26,7 @@ const PROGRESS = [
 
 type Screen = "input" | "example" | "result";
 
-export function Workspace({ signedIn, initialCredits }: { signedIn: boolean; initialCredits: number | null }) {
+export function Workspace({ signedIn, initialCredits, isPro = false }: { signedIn: boolean; initialCredits: number | null; isPro?: boolean }) {
   const router = useRouter();
   const [screen, setScreen] = useState<Screen>("input");
   const [resume, setResume] = useState("");
@@ -146,6 +147,7 @@ export function Workspace({ signedIn, initialCredits }: { signedIn: boolean; ini
 
         <KitResult
           kit={shown}
+          extra={<PremiumDocs kitId={isExample ? null : kitId} isPro={isPro} hasTailoredResume={false} onSignIn={backToInput} />}
           footer={
             isExample ? (
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -231,7 +233,7 @@ export function Workspace({ signedIn, initialCredits }: { signedIn: boolean; ini
           onSignedIn={() => { setShowAuth(false); router.refresh(); }}
         />
       )}
-      {showPaywall && <Paywall onClose={() => setShowPaywall(false)} />}
+      {showPaywall && <Paywall reason={credits === 0 ? "out_of_kits" : "upgrade"} onClose={() => setShowPaywall(false)} />}
     </div>
   );
 }

@@ -7,7 +7,7 @@ import { Modal } from "./Modal";
 
 // Shown exactly when the user runs out of kits, right after they've seen
 // what a kit is worth. That's the moment they are most willing to pay.
-export function Paywall({ onClose }: { onClose: () => void }) {
+export function Paywall({ onClose, reason = "upgrade" }: { onClose: () => void; reason?: "out_of_kits" | "upgrade" }) {
   const [loading, setLoading] = useState<PackId | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -31,9 +31,9 @@ export function Paywall({ onClose }: { onClose: () => void }) {
 
   return (
     <Modal titleId="paywall-title" onClose={onClose} width="lg">
-      <p className="text-xs font-semibold uppercase tracking-wider text-accent">Out of free kits</p>
-      <h2 id="paywall-title" className="mt-1 pr-8 font-display text-3xl font-semibold tracking-tight">Keep applying in seconds</h2>
-      <p className="mt-1 text-sm text-muted">Each kit replaces 20+ minutes of writing by hand.</p>
+      <p className="text-xs font-semibold uppercase tracking-wider text-accent">{reason === "out_of_kits" ? "Out of free kits" : "Go Pro"}</p>
+      <h2 id="paywall-title" className="mt-1 pr-8 font-display text-3xl font-semibold tracking-tight">Apply with a resume made for each job</h2>
+      <p className="mt-1 text-sm text-muted">Any pack unlocks tailored resume and cover letter PDFs for every kit, plus more kits.</p>
 
       <div className="mt-6 grid gap-3 sm:grid-cols-2">
         {(Object.keys(PACKS) as PackId[]).map((id) => {
@@ -46,9 +46,10 @@ export function Paywall({ onClose }: { onClose: () => void }) {
               <p className="text-sm font-medium text-muted">{p.name}</p>
               <p className="mt-1 font-display text-4xl font-bold">{p.label}</p>
               <ul className="mt-3 space-y-1.5 text-sm">
-                <li className="flex items-center gap-2"><Check size={14} className="text-good" /> {p.credits} application kits</li>
-                <li className="flex items-center gap-2"><Check size={14} className="text-good" /> ₹{perKit} per application</li>
-                <li className="flex items-center gap-2"><Check size={14} className="text-good" /> Tracker + follow-up reminders</li>
+                <li className="flex items-center gap-2"><Check size={14} className="text-good" /> Tailored resume PDF per job</li>
+                <li className="flex items-center gap-2"><Check size={14} className="text-good" /> Cover letter PDF per job</li>
+                <li className="flex items-center gap-2"><Check size={14} className="text-good" /> {p.credits} more kits · ₹{perKit} each</li>
+                <li className="flex items-center gap-2"><Check size={14} className="text-good" /> Follow-up reminder emails</li>
               </ul>
               <button onClick={() => buy(id)} disabled={loading !== null}
                 className={`mt-4 flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold transition disabled:opacity-60 ${

@@ -6,6 +6,8 @@ import { KitResult } from "@/components/KitResult";
 import { StatusSelect } from "@/components/StatusSelect";
 import { kitSchema } from "@/lib/kit";
 import { createUserClient } from "@/lib/supabase/server";
+import { getAccount } from "@/lib/account";
+import { PremiumDocs } from "@/components/PremiumDocs";
 
 export const dynamic = "force-dynamic";
 
@@ -17,15 +19,20 @@ export default async function KitPage({ params }: { params: Promise<{ id: string
   if (!user) redirect("/");
 
   // RLS limits this to the signed-in user's own kits, so another user's id returns nothing.
-  const { data: row } = await supabase
+  // tailored_resume arrives with the Pro migration; read without it until that has run.
+  const full = await supabase
     .from("kits")
-    .select("id, status, output, created_at")
+    .select("id, status, output, created_at, tailored_resume")
     .eq("id", id)
     .maybeSingle();
+  const row: { id: string; status: string; output: unknown; created_at: string; tailored_resume?: unknown } | null = full.error
+    ? (await supabase.from("kits").select("id, status, output, created_at").eq("id", id).maybeSingle()).data
+    : full.data;
   if (!row) notFound();
 
   const parsed = kitSchema.safeParse(row.output);
   if (!parsed.success) notFound();
+  const { isPro } = await getAccount(supabase, user.id);
 
   return (
     <>
@@ -40,7 +47,7 @@ export default async function KitPage({ params }: { params: Promise<{ id: string
             <StatusSelect id={row.id} status={row.status} />
           </div>
         </div>
-        <KitResult kit={parsed.data} />
+        <KitResult kit={parsed.data} extra={<PremiumDocs kitId={row.id} isPro={isPro} hasTailoredResume={!!row.tailored_resume} />} />
       </main>
     </>
   );
