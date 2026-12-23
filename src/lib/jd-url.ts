@@ -18,6 +18,9 @@ export class JobLinkError extends Error {}
 export const LINKEDIN_MESSAGE =
   "LinkedIn links can't be read automatically. Open the job on LinkedIn, copy the description, and paste it instead.";
 
+export const GREENHOUSE_PRIVATE_MESSAGE =
+  "That's your own application page on Greenhouse, which needs your login. Paste the public job link instead (job-boards.greenhouse.io/...), or copy the description.";
+
 export function parseJobUrl(input: string): JobSource {
   let url: URL;
   try {
@@ -31,6 +34,7 @@ export function parseJobUrl(input: string): JobSource {
   const parts = url.pathname.split("/").filter(Boolean);
 
   if (host === "linkedin.com" || host.endsWith(".linkedin.com") || host === "lnkd.in") return { kind: "linkedin" };
+  if (host === "my.greenhouse.io") throw new JobLinkError(GREENHOUSE_PRIVATE_MESSAGE);
 
   if ((host === "boards.greenhouse.io" || host === "job-boards.greenhouse.io") && parts[1] === "jobs" && parts[2]) {
     return { kind: "greenhouse", board: parts[0], id: parts[2] };
@@ -87,15 +91,21 @@ async function assertPublicHost(hostname: string) {
 const MAX_BYTES = 2 * 1024 * 1024;
 
 /** Fetch a public page safely: public hosts only, every redirect re-checked, size and time capped. */
-async function safeFetch(start: URL, accept: string): Promise<string> {
+async function safeFetch(start: URL, accept: string, maxBytes = MAX_BYTES, init: { method?: string; body?: string; contentType?: string } = {}): Promise<string> {
   let url = start;
   for (let hop = 0; hop < 4; hop++) {
     if (url.protocol !== "https:" && url.protocol !== "http:") throw new JobLinkError("Only web links are supported.");
     await assertPublicHost(url.hostname);
     const res = await fetch(url, {
+      method: init.method ?? "GET",
+      body: init.body,
       redirect: "manual",
-      signal: AbortSignal.timeout(10_000),
-      headers: { Accept: accept, "User-Agent": "Mozilla/5.0 (compatible; JobKit/1.0; +job-description-reader)" },
+      signal: AbortSignal.timeout(15_000),
+      headers: {
+        Accept: accept,
+        "User-Agent": "Mozilla/5.0 (compatible; JobKit/1.0; +job-description-reader)",
+        ...(init.contentType ? { "Content-Type": init.contentType } : {}),
+      },
     });
     if (res.status >= 300 && res.status < 400 && res.headers.get("location")) {
       url = new URL(res.headers.get("location")!, url);
@@ -103,22 +113,22 @@ async function safeFetch(start: URL, accept: string): Promise<string> {
     }
     if (!res.ok) throw new JobLinkError(`That page answered with an error (${res.status}). Is the job still open?`);
     const length = Number(res.headers.get("content-length") ?? 0);
-    if (length > MAX_BYTES) throw new JobLinkError("That page is too large to read.");
+    if (length > maxBytes) throw new JobLinkError("That page is too large to read.");
     const text = await res.text();
-    if (text.length > MAX_BYTES) throw new JobLinkError("That page is too large to read.");
+    if (text.length > maxBytes) throw new JobLinkError("That page is too large to read.");
     return text;
   }
   throw new JobLinkError("That link redirects too many times.");
 }
 
-export type JobPosting = { text: string; title: string; company: string; source: JobSource["kind"] };
+export type JobPosting = { text: string; title: string; company: string; source: JobSource["kind"]; minLength?: number };
 
 async function fromGreenhouse(board: string, id: string): Promise<JobPosting> {
   const raw = await safeFetch(new URL(`https://boards-api.greenhouse.io/v1/boards/${encodeURIComponent(board)}/jobs/${encodeURIComponent(id)}`), "application/json");
   const job = JSON.parse(raw);
   const company = job.company_name || board;
   const location = job.location?.name ? `Location: ${job.location.name}\n\n` : "";
-  return { title: job.title, company, source: "greenhouse", text: `${job.title} at ${company}\n${location}${htmlToText(job.content ?? "")}` };
+  return { title: job.title, company, source: "greenhouse", text: `${job.title} at ${company}\n${location}${htmlToText(job.content ?? "")}`, minLength: 100 };
 }
 
 async function fromLever(company: string, id: string): Promise<JobPosting> {
@@ -126,17 +136,41 @@ async function fromLever(company: string, id: string): Promise<JobPosting> {
   const job = JSON.parse(raw);
   const lists = (job.lists ?? []).map((l: { text: string; content: string }) => `${l.text}\n${htmlToText(l.content)}`).join("\n\n");
   const location = job.categories?.location ? `Location: ${job.categories.location}\n\n` : "";
-  const body = [job.descriptionPlain, lists, job.additionalPlain].filter(Boolean).join("\n\n");
-  return { title: job.text, company, source: "lever", text: `${job.text} at ${company}\n${location}${body}` };
+  const commitment = job.categories?.commitment ? `Type: ${job.categories.commitment}\n` : "";
+  const team = job.categories?.team ? `Team: ${job.categories.team}\n` : "";
+  const body = [job.openingPlain, job.descriptionPlain, lists, job.additionalPlain].filter(Boolean).join("\n\n");
+  return { title: job.text, company, source: "lever", text: `${job.text} at ${company}\n${location}${team}${commitment}\n${body}`, minLength: 100 };
 }
 
+const ASHBY_QUERY = `query ApiJobPosting($organizationHostedJobsPageName: String!, $jobPostingId: String!) {
+  jobPosting(organizationHostedJobsPageName: $organizationHostedJobsPageName, jobPostingId: $jobPostingId) {
+    id title descriptionHtml locationName isRemote
+  }
+}`;
+
 async function fromAshby(org: string, id: string): Promise<JobPosting> {
-  const raw = await safeFetch(new URL(`https://api.ashbyhq.com/posting-api/job-board/${encodeURIComponent(org)}?includeCompensation=true`), "application/json");
+  // The hosted job page loads one posting through this endpoint. It's small and fast.
+  try {
+    const raw = await safeFetch(new URL("https://jobs.ashbyhq.com/api/non-user-graphql?op=ApiJobPosting"), "application/json", MAX_BYTES, {
+      method: "POST",
+      contentType: "application/json",
+      body: JSON.stringify({ operationName: "ApiJobPosting", variables: { organizationHostedJobsPageName: org, jobPostingId: id }, query: ASHBY_QUERY }),
+    });
+    const job = JSON.parse(raw)?.data?.jobPosting;
+    if (job?.descriptionHtml) {
+      const location = job.locationName ? `Location: ${job.locationName}${job.isRemote ? " (remote)" : ""}\n\n` : "";
+      return { title: job.title, company: org, source: "ashby", text: `${job.title} at ${org}\n${location}${htmlToText(job.descriptionHtml)}`, minLength: 100 };
+    }
+  } catch {
+    // Fall back to the public board API below.
+  }
+  // Public board API: every open job of the company in one response, so allow a large body.
+  const raw = await safeFetch(new URL(`https://api.ashbyhq.com/posting-api/job-board/${encodeURIComponent(org)}?includeCompensation=true`), "application/json", 30 * 1024 * 1024);
   const job = (JSON.parse(raw).jobs ?? []).find((j: { id: string }) => j.id === id);
   if (!job) throw new JobLinkError("We couldn't find that job. It may have been closed.");
   const location = job.location ? `Location: ${job.location}${job.isRemote ? " (remote)" : ""}\n\n` : "";
   const pay = job.compensation?.compensationTierSummary ? `Compensation: ${job.compensation.compensationTierSummary}\n\n` : "";
-  return { title: job.title, company: org, source: "ashby", text: `${job.title} at ${org}\n${location}${pay}${job.descriptionPlain ?? htmlToText(job.descriptionHtml ?? "")}` };
+  return { title: job.title, company: org, source: "ashby", text: `${job.title} at ${org}\n${location}${pay}${job.descriptionPlain ?? htmlToText(job.descriptionHtml ?? "")}`, minLength: 100 };
 }
 
 async function fromPage(url: URL): Promise<JobPosting> {
@@ -175,8 +209,8 @@ export async function fetchJobPosting(input: string): Promise<JobPosting> {
     throw new JobLinkError("We couldn't read that link. Copy the job description and paste it instead.");
   }
   const text = posting.text.trim().slice(0, 15000);
-  if (text.length < 300) {
+  if (text.length < (posting.minLength ?? 300)) {
     throw new JobLinkError("We couldn't find a job description on that page. Copy the description and paste it instead.");
   }
-  return { ...posting, text };
+  return { title: posting.title, company: posting.company, source: posting.source, text };
 }

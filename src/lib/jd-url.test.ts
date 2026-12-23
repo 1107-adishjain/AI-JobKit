@@ -3,7 +3,7 @@ export {};
 const dns = vi.hoisted(() => ({ addresses: [{ address: "93.184.216.34" }] as { address: string }[] }));
 vi.mock("node:dns/promises", () => ({ lookup: async () => dns.addresses }));
 
-const { fetchJobPosting, htmlToText, isPrivateAddress, JobLinkError, LINKEDIN_MESSAGE, parseJobUrl } = await import("./jd-url");
+const { fetchJobPosting, GREENHOUSE_PRIVATE_MESSAGE, htmlToText, isPrivateAddress, JobLinkError, LINKEDIN_MESSAGE, parseJobUrl } = await import("./jd-url");
 
 const LONG = "We are hiring a backend intern to build payment APIs in Node.js and Go. ".repeat(6);
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
@@ -26,6 +26,10 @@ describe("parseJobUrl", () => {
     expect(parseJobUrl("https://www.linkedin.com/jobs/view/123").kind).toBe("linkedin");
     expect(parseJobUrl("https://in.linkedin.com/jobs/view/123").kind).toBe("linkedin");
     expect(parseJobUrl("https://lnkd.in/abc").kind).toBe("linkedin");
+  });
+
+  test("explains that a my.greenhouse.io application page is private", () => {
+    expect(() => parseJobUrl("https://my.greenhouse.io/applications/110773231")).toThrow(GREENHOUSE_PRIVATE_MESSAGE);
   });
 
   test("treats any other site as a page", () => {
@@ -69,8 +73,24 @@ describe("fetchJobPosting", () => {
     expect(p.text).toContain("Requirements\n- Go");
   });
 
-  test("reads an Ashby job from the board API", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json({ jobs: [{ id: "other" }, { id: "j1", title: "SWE", descriptionPlain: LONG, location: "India", isRemote: true }] })));
+  test("accepts a short description from an official API (Lever)", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json({ text: "Software Engineer Intern", descriptionPlain: "Build features in Node.js and React for our hiring platform. Remote, 6 months, paid.", categories: {} })));
+    const p = await fetchJobPosting("https://jobs.lever.co/acme/abc");
+    expect(p.text).toContain("Build features in Node.js");
+  });
+
+  test("reads one Ashby posting through the job page endpoint", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(json({ data: { jobPosting: { id: "j1", title: "Backend Developer", descriptionHtml: `<p>${LONG}</p>`, locationName: "Kuala Lumpur" } } }));
+    vi.stubGlobal("fetch", fetchMock);
+    const p = await fetchJobPosting("https://jobs.ashbyhq.com/acme/j1");
+    expect(p).toMatchObject({ title: "Backend Developer", source: "ashby" });
+    expect(String(fetchMock.mock.calls[0][0])).toContain("jobs.ashbyhq.com/api/non-user-graphql");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  test("falls back to the Ashby board API when the job page endpoint has nothing", async () => {
+    const board = { jobs: [{ id: "other" }, { id: "j1", title: "SWE", descriptionPlain: LONG, location: "India", isRemote: true }] };
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(async (url: URL) => (String(url).includes("graphql") ? json({ data: { jobPosting: null } }) : json(board))));
     const p = await fetchJobPosting("https://jobs.ashbyhq.com/acme/j1");
     expect(p).toMatchObject({ title: "SWE", source: "ashby" });
   });
