@@ -48,33 +48,58 @@ export const SAMPLE_KIT: Kit = {
   ],
   coldEmail: {
     subject: "Backend intern who has shipped idempotent payment flows",
-    body: `Hi there,
+    body: `Hi Coinbook team,
 
-I'm Riya, a 2027 CS student. I saw Coinbook is hiring a Backend Intern for your payments ledger.
+I saw you're hiring a Software Engineer Intern (Backend) to build the APIs behind your payments ledger. A ledger lives or dies on correctness, and that is exactly the kind of backend work I enjoy.
 
-At PayLane I built payment provider integrations in Node.js with request signing and idempotent retries, and used Redis locking so a payout batch could never run twice. That's close to what your ledger APIs need.
+What I'd bring:
+- Idempotency and retries: at PayLane, a fintech, I built payment provider integrations in Node.js with request signing and idempotent retries.
+- Safe background jobs: I added Redis-based locking to a cron worker so a payout batch could never run twice.
+- Tested code: I wrote 40+ unit tests for the settlement service using Jest.
 
-Could we do a quick 15-minute call this week? My resume is attached.
+Would you be open to a 15-minute call this week? My resume is attached.
 
 Thanks,
-Riya`,
+Riya Sharma`,
   },
   linkedinNote:
     "Hi! I'm Riya, a 2027 CS student who built idempotent payment integrations in Node.js at a fintech. Coinbook's backend intern role fits that closely. I'd love to connect and learn more.",
-  referralNote:
-    "Hi! I'm Riya, a 2027 CS student. I saw Coinbook is hiring a Software Engineer Intern (Backend) for the payments ledger team. At PayLane, a fintech, I built payment provider integrations in Node.js with request signing and idempotent retries, which is close to what the role describes. Would you be open to referring me? I can send my resume and a short note so it takes you less than a minute. Thank you either way!",
-  whyCompany:
-    "Coinbook is building the payments ledger, the part of a fintech product where correctness matters most. A ledger has to be right every time, and that is the work I enjoy. During my internship at PayLane I built payment provider integrations in Node.js with request signing and idempotent retries, and I added Redis-based locking so a payout batch could never run twice. I want to keep growing as a backend engineer on systems where reliability is the product, and Coinbook's focus on scaling ledger APIs is exactly that.",
+  referralNote: `Hi! I'm Riya, a 2027 CS student, and I noticed you work at Coinbook.
+
+I'm applying for the Software Engineer Intern (Backend) role on the payments ledger team, and I think my background fits it well:
+- At PayLane, a fintech, I built payment provider integrations in Node.js with request signing and idempotent retries.
+- I added Redis-based locking to a cron worker so a payout batch could never run twice.
+- I built RateGuard, a distributed rate limiter in Go using Redis and Lua scripts.
+
+Would you be comfortable referring me? I can send my resume and a short summary, so it takes you a minute.
+
+Thank you either way!
+Riya`,
+  whyCompany: `Coinbook is building the APIs behind a payments ledger, the part of a fintech product where correctness matters most. A ledger has to be right every single time, retries can't double-pay, and that is the kind of engineering problem I want to spend my time on. Working on it as an intern would teach me how money systems are designed and scaled.
+
+My internship at PayLane was close to this work. I built payment provider integrations in Node.js with request signing and idempotent retries, and I added Redis-based locking so a payout batch could never run twice. I'd bring that care for failure cases, plus the testing habit from writing 40+ unit tests for a settlement service.`,
   followUps: [
     {
       day: 3,
       subject: "Re: Backend intern who has shipped idempotent payment flows",
-      body: "Hi, just following up on my note about the Backend Intern role. Happy to share more about the payment retry work I did at PayLane. Thanks!",
+      body: `Hi, just following up on my note about the Software Engineer Intern (Backend) role.
+
+One thing I didn't mention: I also built RateGuard, a distributed rate limiter in Go using Redis and Lua scripts, which taught me how to keep shared state correct across many instances. That feels relevant to scaling ledger APIs.
+
+Happy to share more or walk through any of it on a short call. Thanks for your time!
+
+Riya`,
     },
     {
       day: 7,
       subject: "Re: Backend intern who has shipped idempotent payment flows",
-      body: "Hi, one last follow-up. I'm still very interested in the Backend Intern role at Coinbook and can start soon. Would a short call work next week?",
+      body: `Hi, one last follow-up on the Backend Intern role at Coinbook.
+
+I'm still very interested and available for the 6-month internship. If it helps, I'm happy to do a short call or a take-home task so you can see how I work.
+
+Thanks again, and no worries if the timing isn't right.
+
+Riya`,
     },
   ],
   coverLetter: `Dear Coinbook team,

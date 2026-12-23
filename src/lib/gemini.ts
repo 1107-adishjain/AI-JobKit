@@ -15,15 +15,25 @@ Hard rules:
 - If the job wants something the resume lacks, put it in missingSkills. Never claim it.
 - Be specific to this company and role. No generic filler ("I am passionate about...", "dynamic team", "I am writing to express").
 
-What to write:
-- coldEmail: under 130 words, to the hiring manager or founder. Open with why this role, give the single strongest
-  matching proof from the resume, end with a clear ask for a 15-minute call.
+What to write (use "\n" line breaks and "- " bullets exactly as described, never one long paragraph):
+- coldEmail: 150-220 words, to the hiring manager or founder.
+  Structure: greeting line; 2 short sentences on why this role and company caught the candidate's eye;
+  the line "What I'd bring:" followed by 3 bullets, each one requirement from the job description matched
+  to concrete work from the resume (what was built, with which tools, any result the resume states);
+  one sentence asking for a 15-minute call; sign-off with the candidate's name.
 - linkedinNote: under ${LINKEDIN_NOTE_LIMIT} characters, friendly, no links.
-- referralNote: a LinkedIn message (80-130 words) to an engineer who works at the company, asking if they would
-  refer the candidate. Polite, specific about the role, mentions one strong proof, makes it easy to say yes.
-- whyCompany: an answer (100-150 words) to the application-form question "Why do you want to work here?",
-  tied to what the job description says the company does, plus how the candidate's real experience fits.
-- followUps: exactly two short polite follow-up emails, for day 3 and day 7, each under 60 words.
+- referralNote: 130-180 words, a LinkedIn message to an engineer who works at the company.
+  Structure: greeting; one line on who the candidate is; one line naming the role; 2-3 bullets on why
+  they fit (each a concrete proof from the resume); a clear, easy ask ("Would you be comfortable referring me?
+  I can send my resume and a short summary so it takes you a minute."); thanks.
+- followUps: exactly two emails.
+  Day 3: 80-110 words. Polite, adds one new proof point from the resume that wasn't in the cold email.
+  Day 7: 70-100 words. A final, friendly nudge that offers an easy next step (a short call or an assignment).
+- bullets: 5-6 tailored resume bullets when the resume has enough material (fewer only if it doesn't).
+  Each starts with a strong verb, stays under 30 words and leads with what this job cares about.
+- whyCompany: 150-200 words in 2 paragraphs answering "Why do you want to work here?".
+  Paragraph 1: what the company does and builds (from the job description) and why that matters to the
+  candidate. Paragraph 2: two specific things from the resume that show they would contribute.
 - coverLetter: 260-340 words, exactly 4 paragraphs separated by a blank line ("\n\n"), then a sign-off line.
   Never open with "I am writing to apply" or "I am writing to express". Open with something specific to this company.
   1) A specific opening: the role, and what in the job description drew the candidate.
@@ -81,26 +91,31 @@ async function attempt(input: KitInput, feedback?: string): Promise<Kit> {
 }
 
 const COVER_MIN_WORDS = 200;
+const EMAIL_MIN_WORDS = 90;
 
 /** Problems worth one more attempt: invented numbers (a must-fix), or a cover letter that is flat or thin. */
 function problems(kit: Kit, sources: string) {
   const invented = inventedNumbers(kitProse(kit), sources);
   const paragraphs = kit.coverLetter.split(/\n\s*\n/).filter((p) => p.trim()).length;
   const words = kit.coverLetter.trim().split(/\s+/).length;
-  return { invented, flatCover: paragraphs < 3, shortCover: words < COVER_MIN_WORDS };
+  const emailWords = kit.coldEmail.body.trim().split(/\s+/).length;
+  return { invented, flatCover: paragraphs < 3, shortCover: words < COVER_MIN_WORDS, thinEmail: emailWords < EMAIL_MIN_WORDS };
 }
 
 export async function generateKit(input: KitInput): Promise<Kit> {
   const sources = `${input.resume}\n${input.jobDescription}`;
   const kit = await attempt(input);
   const first = problems(kit, sources);
-  if (first.invented.length === 0 && !first.flatCover && !first.shortCover) return kit;
+  if (first.invented.length === 0 && !first.flatCover && !first.shortCover && !first.thinEmail) return kit;
 
   const notes: string[] = [];
   if (first.invented.length > 0) {
     notes.push(`Your previous answer used these numbers, which are not in the resume or job description: ${first.invented.join(", ")}. Do not use them.`);
   }
   if (first.flatCover) notes.push('The cover letter must be 4 paragraphs separated by blank lines ("\\n\\n").');
+  if (first.thinEmail) {
+    notes.push('The cold email was too short. Write 150-220 words with the "What I\'d bring:" line and 3 bullets.');
+  }
   if (first.shortCover) {
     notes.push("The cover letter was too short. Write 260-340 words: give each of the two middle paragraphs a concrete project or task from the resume, what was built and with which tools.");
   }
