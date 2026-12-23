@@ -29,7 +29,25 @@ async function step(name, fn) {
     if (currentPage) await currentPage.screenshot({ path: path.join(OUT, `FAIL-${results.length}.png`) }).catch(() => {});
   }
 }
+// Smooth scrolling (e.g. after opening a kit) moves buttons while they are
+// being clicked; wait until the page has stopped scrolling first.
+async function scrollIdle(page) {
+  await page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        let last = -1, still = 0;
+        const tick = () => {
+          still = window.scrollY === last ? still + 1 : 0;
+          last = window.scrollY;
+          if (still >= 5) resolve();
+          else requestAnimationFrame(tick);
+        };
+        tick();
+      }),
+  );
+}
 async function clickText(page, text, selector = "button,a") {
+  await scrollIdle(page);
   const els = await page.$$(selector);
   const texts = await Promise.all(els.map((el) => page.evaluate((e) => e.innerText.replace(/\s+/g, " ").trim(), el)));
   // Prefer an exact match ("Back"), then a partial one ("Paste the text instead").
@@ -103,7 +121,7 @@ const JD = "Coinbook is hiring a Software Engineer Intern (Backend), Bengaluru. 
   await step("example kit opens with the Pro card and can go back", async () => {
     await clickText(page, "See an example");
     await expectText(page, "Example for a sample candidate");
-    await expectText(page, "Tailored resume + cover letter, as PDFs");
+    await expectText(page, "Resume and cover letter for this job, as PDFs");
     await clickText(page, "Referral ask");
     await expectText(page, "Would you be comfortable referring me?");
     await page.screenshot({ path: path.join(OUT, "example.png") });
