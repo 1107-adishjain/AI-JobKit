@@ -51,52 +51,63 @@ export function PremiumDocs({ kitId, isPro, hasTailoredResume, onSignIn }: Props
   }
 
   const locked = !isPro || !kitId;
+  const files = [
+    { label: "Tailored resume", href: kitId ? `/api/kit/${kitId}/pdf/resume` : "#" },
+    { label: "Cover letter", href: kitId ? `/api/kit/${kitId}/pdf/cover-letter` : "#" },
+  ];
 
   return (
-    <div className={`mt-5 rounded-2xl border p-5 ${locked ? "border-accent/40 bg-accent-soft" : "border-good/30 bg-good-soft"}`}>
+    <div className="mt-8 rounded-2xl border border-border p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-xl">
-          <p className="label flex items-center gap-2 text-accent">
-            {locked ? <Lock size={13} /> : <Sparkles size={13} />} {locked ? "Pro · ready-to-send documents" : "Your documents"}
+          <p className="label flex items-center gap-2">
+            {locked ? <Lock size={12} /> : <FileText size={12} />} Documents
+            {locked && <span className="rounded border border-accent/50 px-1.5 py-px text-[10px] font-semibold tracking-normal text-accent">PRO</span>}
           </p>
-          <h3 className="display mt-2 text-2xl">Tailored resume + cover letter, as PDFs</h3>
-          <p className="mt-1 text-sm text-muted">
-            Your resume rewritten for this exact job (same facts, the right ones first) and a formatted cover letter.
-            Attach both and apply.
-          </p>
+          <h3 className="mt-2 text-lg font-semibold tracking-[-0.01em]">Resume and cover letter for this job, as PDFs</h3>
+          <p className="mt-1 text-sm leading-6 text-muted">Same facts as your resume, the most relevant ones first. Attach both and apply.</p>
         </div>
-        <div className="flex gap-2">
-          <DocTile label="Resume" locked={locked} />
-          <DocTile label="Cover letter" locked={locked} />
+        <div className="flex flex-wrap items-center gap-2">
+          {!kitId ? (
+            <button onClick={onSignIn} className="rounded-full bg-accent px-5 py-2 text-sm font-semibold text-accent-fg hover:brightness-110">
+              Make my kit to unlock
+            </button>
+          ) : !isPro ? (
+            <button onClick={() => setShowPaywall(true)} className="rounded-full bg-accent px-5 py-2 text-sm font-semibold text-accent-fg hover:brightness-110">
+              Unlock PDFs · from ₹99
+            </button>
+          ) : !ready ? (
+            <button onClick={createResume} disabled={busy} className="inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2 text-sm font-semibold text-accent-fg hover:brightness-110 disabled:opacity-60">
+              {busy ? <Loader2 size={15} className="animate-spin" /> : <Sparkles size={15} />}
+              {busy ? "Tailoring your resume…" : "Create my tailored resume"}
+            </button>
+          ) : null}
         </div>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-2">
-        {!kitId ? (
-          <button onClick={onSignIn} className="rounded-full bg-accent px-5 py-2 text-sm font-semibold text-accent-fg hover:brightness-110">
-            Make my kit to unlock
-          </button>
-        ) : !isPro ? (
-          <>
-            <button onClick={() => setShowPaywall(true)} className="rounded-full bg-accent px-5 py-2 text-sm font-semibold text-accent-fg shadow-[0_8px_28px_-8px_var(--accent)] hover:brightness-110">
-              Unlock PDFs · from ₹99
-            </button>
-            <span className="text-xs text-muted">One-time pack, includes more kits. No subscription.</span>
-          </>
-        ) : !ready ? (
-          <button onClick={createResume} disabled={busy} className="inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2 text-sm font-semibold text-accent-fg hover:brightness-110 disabled:opacity-60">
-            {busy ? <Loader2 size={15} className="animate-spin" /> : <Sparkles size={15} />}
-            {busy ? "Tailoring your resume…" : "Create my tailored resume"}
-          </button>
-        ) : (
-          <>
-            <a href={`/api/kit/${kitId}/pdf/resume`} className="inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2 text-sm font-semibold text-accent-fg hover:brightness-110">
-              <Download size={15} /> Resume PDF
+      <div className="mt-5 grid gap-3 sm:grid-cols-2">
+        {files.map((f) =>
+          !locked && ready ? (
+            <a key={f.label} href={f.href} className="group flex items-center gap-4 rounded-xl border border-border bg-surface p-3 hover:border-foreground">
+              <DocThumb />
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-medium">{f.label}</span>
+                <span className="block font-mono text-xs text-muted">PDF · ready to attach</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-foreground px-3 py-1.5 text-xs font-semibold text-background group-hover:opacity-90">
+                <Download size={13} /> {f.label === "Tailored resume" ? "Resume PDF" : "Cover letter PDF"}
+              </span>
             </a>
-            <a href={`/api/kit/${kitId}/pdf/cover-letter`} className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-5 py-2 text-sm font-semibold hover:border-foreground">
-              <Download size={15} /> Cover letter PDF
-            </a>
-          </>
+          ) : (
+            <div key={f.label} className="flex items-center gap-4 rounded-xl border border-dashed border-border p-3 text-muted">
+              <DocThumb faded />
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-medium">{f.label}</span>
+                <span className="block font-mono text-xs">{locked ? "With any pack · no subscription" : "Created when you click above"}</span>
+              </span>
+              {locked && <Lock size={15} />}
+            </div>
+          ),
         )}
       </div>
       {error && <p role="alert" className="mt-3 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p>}
@@ -105,23 +116,14 @@ export function PremiumDocs({ kitId, isPro, hasTailoredResume, onSignIn }: Props
   );
 }
 
-function DocTile({ label, locked }: { label: string; locked: boolean }) {
+function DocThumb({ faded = false }: { faded?: boolean }) {
   return (
-    <div className="relative flex h-24 w-20 flex-col justify-between rounded-lg border border-border bg-surface p-2 shadow-sm">
-      <div className="space-y-1">
-        <div className="h-1.5 w-10 rounded bg-foreground/50" />
-        <div className="h-1 w-14 rounded bg-muted/40" />
-        <div className="h-1 w-12 rounded bg-muted/40" />
-        <div className="h-1 w-14 rounded bg-muted/40" />
-      </div>
-      <p className="flex items-center gap-1 text-[10px] font-medium text-muted">
-        <FileText size={10} /> {label}
-      </p>
-      {locked && (
-        <span className="absolute inset-0 flex items-center justify-center rounded-lg bg-background/50 text-accent backdrop-blur-[1px]">
-          <Lock size={16} />
-        </span>
-      )}
-    </div>
+    <span aria-hidden className={`flex h-14 w-11 shrink-0 flex-col gap-1 rounded-md border border-border bg-background p-1.5 ${faded ? "opacity-50" : ""}`}>
+      <span className="h-1 w-6 rounded bg-foreground/60" />
+      <span className="h-0.5 w-8 rounded bg-muted/40" />
+      <span className="h-0.5 w-7 rounded bg-muted/40" />
+      <span className="h-0.5 w-8 rounded bg-muted/40" />
+      <span className="h-0.5 w-5 rounded bg-muted/40" />
+    </span>
   );
 }
