@@ -1,23 +1,45 @@
 @import "tailwindcss";
 
-/* Dark, warm theme: near-black surfaces with a copper accent. */
+/* Same design language as adishjain.vercel.app: paper/ink neutrals, one blue
+   brand colour, Geist + Geist Mono. Light ("paper") and dark ("ink") themes. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
+  color-scheme: light;
+  --background: #faf9f7; /* paper */
+  --surface: #f1f0ec; /* panel */
+  --surface-2: #e9e7e1;
+  --foreground: #141416; /* ink */
+  --muted: #68686e; /* dim */
+  --border: #dedcd6; /* line */
+  --accent: #3b5bdb; /* brand */
+  --accent-fg: #faf9f7;
+  --accent-soft: rgba(59, 91, 219, 0.1);
+  --good: #1f7a4d;
+  --good-soft: rgba(31, 122, 77, 0.1);
+  --warn: #a86c10;
+  --warn-soft: rgba(168, 108, 16, 0.12);
+  --danger: #bc3226;
+  --danger-soft: rgba(188, 50, 38, 0.1);
+}
+
+.dark {
   color-scheme: dark;
-  --background: #0f0f11;
-  --surface: #16161a;
-  --surface-2: #1d1d22;
-  --foreground: #ebe8e3;
-  --muted: #9d9ca5;
-  --border: #26262c;
-  --accent: #dc8a52;
-  --accent-fg: #1b0e05;
-  --accent-soft: rgba(227, 137, 74, 0.13);
-  --good: #5ad690;
-  --good-soft: rgba(90, 214, 144, 0.12);
-  --warn: #f2b45a;
-  --warn-soft: rgba(242, 180, 90, 0.13);
-  --danger: #f78b8b;
-  --danger-soft: rgba(247, 139, 139, 0.12);
+  --background: #0b0b0c;
+  --surface: #151517;
+  --surface-2: #1c1c1f;
+  --foreground: #f0f0ed;
+  --muted: #96969c;
+  --border: #2a2a2e;
+  --accent: #6e8eff;
+  --accent-fg: #0b0b0c;
+  --accent-soft: rgba(110, 142, 255, 0.13);
+  --good: #54c890;
+  --good-soft: rgba(84, 200, 144, 0.12);
+  --warn: #e2ac46;
+  --warn-soft: rgba(226, 172, 70, 0.13);
+  --danger: #f47062;
+  --danger-soft: rgba(244, 112, 98, 0.12);
 }
 
 @theme inline {
@@ -36,22 +58,24 @@
   --color-warn-soft: var(--warn-soft);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
-  --font-sans: var(--font-inter);
-  --font-display: var(--font-display);
+  --font-sans: var(--font-geist);
+  --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-geist);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-inter), system-ui, sans-serif;
+  font-family: var(--font-geist), system-ui, sans-serif;
 }
 
 ::placeholder {
-  color: #6f6f78;
+  color: var(--muted);
+  opacity: 0.7;
 }
 
 ::selection {
-  background: rgba(227, 137, 74, 0.35);
+  background: var(--accent-soft);
 }
 
 textarea:focus-visible,
@@ -67,7 +91,6 @@ html {
   scroll-behavior: smooth;
 }
 
-/* Calm, consistent motion on every interactive element. */
 button,
 a,
 select,
@@ -76,6 +99,48 @@ textarea {
   transition: color 200ms ease, background-color 200ms ease, border-color 200ms ease, box-shadow 250ms ease,
     opacity 200ms ease, transform 200ms ease;
 }
+
+/* Small mono label above headings, as on the portfolio. */
+.label {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: var(--muted);
+}
+
+.display {
+  font-weight: 600;
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+}
+
+/* Slow blue shimmer for the key phrase in the hero. */
+.shine {
+  background-image: linear-gradient(100deg, var(--accent) 0%, #7dd3fc 35%, var(--accent) 70%, #7dd3fc 100%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shine 7s linear infinite;
+}
+@keyframes shine {
+  to { background-position: -220% 0; }
+}
+
+/* Faint grid that fades toward the edges. */
+.grid-bg {
+  background-image: linear-gradient(color-mix(in srgb, var(--border) 60%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--border) 60%, transparent) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse 75% 65% at 50% 35%, black, transparent);
+  -webkit-mask-image: radial-gradient(ellipse 75% 65% at 50% 35%, black, transparent);
+}
+
+@keyframes blink {
+  50% { opacity: 0.25; }
+}
+.animate-blink { animation: blink 1.6s ease-in-out infinite; }
 
 @keyframes fade-up {
   from { opacity: 0; transform: translateY(8px); }
@@ -91,9 +156,4 @@ textarea {
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
-}
-
-/* Soft copper glow behind the hero. */
-.hero-glow {
-  background: radial-gradient(55% 50% at 50% 0%, rgba(220, 138, 82, 0.11), transparent 72%);
 }

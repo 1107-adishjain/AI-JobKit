@@ -1,20 +1,26 @@
 import type { Metadata } from "next";
-import { Barlow_Condensed, Inter } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
-const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
-const display = Barlow_Condensed({ variable: "--font-display", subsets: ["latin"], weight: ["600", "700"] });
+const geist = Geist({ variable: "--font-geist", subsets: ["latin"] });
+const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: "JobKit: from job post to send-ready outreach in seconds",
   description:
-    "Upload a job post and your resume. Get a cold email, LinkedIn note, follow-ups and tailored resume bullets, using only what's really on your resume.",
+    "Upload a job post and your resume. Get a match score, cold email, LinkedIn note, referral ask, follow-ups and tailored resume bullets, using only what's really on your resume.",
 };
+
+// Sets the theme class before first paint, so there's no flash of the wrong theme.
+const THEME_SCRIPT = `try{var t=localStorage.getItem("jobkit.theme");var d=t?t==="dark":true;document.documentElement.classList.toggle("dark",d)}catch(e){document.documentElement.classList.add("dark")}`;
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
-      <body className={`${inter.variable} ${display.variable} antialiased`}>{children}</body>
+    <html lang="en" className="dark" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
+      <body className={`${geist.variable} ${geistMono.variable} antialiased`}>{children}</body>
     </html>
   );
 }
