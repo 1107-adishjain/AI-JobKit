@@ -4,7 +4,7 @@ import type { TailoredResume } from "./resume";
 // Plain, ATS-friendly PDFs: one column, real text (no images), standard fonts.
 
 const A4 = { width: 595.28, height: 841.89 };
-const MARGIN = 50;
+const MARGIN = 46;
 const INK = rgb(0.1, 0.1, 0.12);
 const SOFT = rgb(0.35, 0.35, 0.4);
 const ACCENT = rgb(0.72, 0.42, 0.2);
@@ -65,19 +65,48 @@ class Writer {
   }
 
   bullet(text: string) {
-    const size = 10;
+    const size = 9.8;
     this.ensure(size * 1.35);
-    this.page.drawText("-", { x: MARGIN + 4, y: this.y - size, size, font: this.font, color: SOFT });
-    this.text(text, { size, indent: 14, gap: 2 });
+    this.page.drawText("\u2022", { x: MARGIN + 3, y: this.y - size, size, font: this.font, color: SOFT });
+    this.text(text, { size, indent: 13, gap: 2 });
+  }
+
+  /** Bold text on the left and muted text right-aligned on the same line (role / dates). */
+  row(left: string, right: string, { size = 10.5, leftColor = INK } = {}) {
+    const lineHeight = size * 1.4;
+    this.ensure(lineHeight);
+    const r = toWinAnsi(right);
+    const rWidth = r ? this.font.widthOfTextAtSize(r, size - 1) : 0;
+    const maxLeft = A4.width - 2 * MARGIN - rWidth - 12;
+    let l = toWinAnsi(left);
+    while (l.length > 3 && this.bold.widthOfTextAtSize(l, size) > maxLeft) l = l.slice(0, -2);
+    this.page.drawText(l, { x: MARGIN, y: this.y - size, size, font: this.bold, color: leftColor });
+    if (r) this.page.drawText(r, { x: A4.width - MARGIN - rWidth, y: this.y - size, size: size - 1, font: this.font, color: SOFT });
+    this.y -= lineHeight;
+  }
+
+  /** "Label: value" with a bold label, wrapping the value under itself. */
+  labeled(label: string, value: string, { size = 9.8, gap = 2.5 } = {}) {
+    const lab = `${toWinAnsi(label)}: `;
+    const labWidth = this.bold.widthOfTextAtSize(lab, size);
+    const lines = this.wrap(value, size, A4.width - 2 * MARGIN - labWidth, this.font);
+    const lineHeight = size * 1.38;
+    lines.forEach((l, i) => {
+      this.ensure(lineHeight);
+      if (i === 0) this.page.drawText(lab, { x: MARGIN, y: this.y - size, size, font: this.bold, color: INK });
+      this.page.drawText(l, { x: MARGIN + labWidth, y: this.y - size, size, font: this.font, color: INK });
+      this.y -= lineHeight;
+    });
+    this.y -= gap;
   }
 
   heading(text: string) {
-    this.y -= 8;
-    this.ensure(30);
-    this.page.drawText(toWinAnsi(text.toUpperCase()), { x: MARGIN, y: this.y - 11, size: 11, font: this.bold, color: ACCENT });
-    this.y -= 16;
+    this.y -= 7;
+    this.ensure(32);
+    this.page.drawText(toWinAnsi(text.toUpperCase()), { x: MARGIN, y: this.y - 10.5, size: 10.5, font: this.bold, color: ACCENT });
+    this.y -= 15;
     this.page.drawLine({ start: { x: MARGIN, y: this.y }, end: { x: A4.width - MARGIN, y: this.y }, thickness: 0.6, color: rgb(0.8, 0.8, 0.82) });
-    this.y -= 8;
+    this.y -= 7;
   }
 
   space(h: number) {
@@ -95,36 +124,46 @@ async function open() {
 export async function resumePdf(r: TailoredResume): Promise<Uint8Array> {
   const { doc, w } = await open();
   doc.setTitle(`${r.name || "Resume"} - Resume`);
-  if (r.name) w.text(r.name, { size: 20, bold: true, gap: 2 });
-  if (r.contact.length) w.text(r.contact.join("  |  "), { size: 9, color: SOFT, gap: 6 });
+  if (r.name) w.text(r.name, { size: 22, bold: true, gap: 3 });
+  if (r.contact.length) w.text(r.contact.join("   |   "), { size: 9, color: SOFT, gap: 4 });
 
   if (r.summary) {
     w.heading("Summary");
-    w.text(r.summary);
-  }
-  if (r.skills.length) {
-    w.heading("Skills");
-    for (const g of r.skills) w.text(`${g.group}: ${g.items.join(", ")}`, { gap: 2 });
+    w.text(r.summary, { size: 9.8, gap: 2 });
   }
   if (r.experience.length) {
     w.heading("Experience");
-    for (const e of r.experience) {
-      w.text(`${e.role}, ${e.org}${e.dates ? `  (${e.dates})` : ""}`, { bold: true, gap: 3 });
+    r.experience.forEach((e, i) => {
+      w.row(`${e.role}  \u00b7  ${e.org}`, e.dates);
       e.bullets.forEach((b) => w.bullet(b.text));
-      w.space(4);
-    }
+      if (i < r.experience.length - 1) w.space(5);
+    });
   }
   if (r.projects.length) {
     w.heading("Projects");
-    for (const p of r.projects) {
-      w.text(p.name, { bold: true, gap: 3 });
+    r.projects.forEach((p, i) => {
+      w.row(p.name, "");
+      if (p.tech) w.text(p.tech, { size: 8.8, color: SOFT, gap: 2.5 });
       p.bullets.forEach((b) => w.bullet(b.text));
-      w.space(4);
-    }
+      if (i < r.projects.length - 1) w.space(5);
+    });
+  }
+  if (r.skills.length) {
+    w.heading("Technical skills");
+    for (const g of r.skills) w.labeled(g.group, g.items.join(", "));
   }
   if (r.education.length) {
     w.heading("Education");
-    r.education.forEach((e) => w.text(e, { gap: 2 }));
+    for (const e of r.education) {
+      w.row(e.institution, e.dates);
+      const line = [e.degree, e.score].filter(Boolean).join("  \u00b7  ");
+      if (line) w.text(line, { size: 9.8, gap: 2 });
+      if (e.details) w.text(e.details, { size: 8.8, color: SOFT, gap: 3 });
+    }
+  }
+  if (r.achievements.length) {
+    w.heading("Achievements");
+    r.achievements.forEach((a) => w.bullet(a));
   }
   return doc.save();
 }

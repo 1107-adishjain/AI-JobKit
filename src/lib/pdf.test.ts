@@ -16,14 +16,15 @@ const resume: TailoredResume = {
   experience: [
     { role: "Backend Intern", org: "PayLane", dates: "Jun 2026 - Dec 2026", bullets: [{ text: "Built payment integrations with idempotent retries", source: "x" }] },
   ],
-  projects: [{ name: "RateGuard", bullets: [{ text: "Distributed rate limiter in Go with Redis and Lua", source: "x" }] }],
-  education: ["B.Tech Computer Science, 2027"],
+  projects: [{ name: "RateGuard", tech: "Go, Redis, Lua", bullets: [{ text: "Distributed rate limiter in Go with Redis and Lua", source: "x" }] }],
+  education: [{ institution: "IIIT Bhopal", degree: "B.Tech Computer Science", dates: "2023 - 2027", score: "CGPA 8.6/10", details: "Coursework: DSA, OS" }],
+  achievements: ["LeetCode (1950+)"],
 };
 
 describe("resumePdf", () => {
   test("produces a real PDF with every section as selectable text", async () => {
     const { text } = await textOf(await resumePdf(resume));
-    for (const s of ["Riya Sharma", "SUMMARY", "SKILLS", "EXPERIENCE", "Backend Intern, PayLane", "RateGuard", "EDUCATION"]) {
+    for (const s of ["Riya Sharma", "SUMMARY", "TECHNICAL SKILLS", "EXPERIENCE", "Backend Intern", "PayLane", "Jun 2026 - Dec 2026", "RateGuard", "Go, Redis, Lua", "EDUCATION", "IIIT Bhopal", "CGPA 8.6/10", "ACHIEVEMENTS", "LeetCode (1950+)"]) {
       expect(text).toContain(s);
     }
   });
@@ -35,9 +36,10 @@ describe("resumePdf", () => {
   });
 
   test("skips empty sections", async () => {
-    const { text } = await textOf(await resumePdf({ ...resume, summary: "", projects: [] }));
+    const { text } = await textOf(await resumePdf({ ...resume, summary: "", projects: [], achievements: [] }));
     expect(text).not.toContain("SUMMARY");
     expect(text).not.toContain("PROJECTS");
+    expect(text).not.toContain("ACHIEVEMENTS");
   });
 });
 
