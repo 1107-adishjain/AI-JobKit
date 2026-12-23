@@ -161,6 +161,14 @@ export async function resumePdf(r: TailoredResume): Promise<Uint8Array> {
       if (e.details) w.text(e.details, { size: 8.8, color: SOFT, gap: 3 });
     }
   }
+  if (r.leadership.length) {
+    w.heading("Leadership");
+    r.leadership.forEach((l, i) => {
+      w.row(l.heading, l.dates);
+      l.bullets.forEach((b) => w.bullet(b));
+      if (i < r.leadership.length - 1) w.space(5);
+    });
+  }
   if (r.achievements.length) {
     w.heading("Achievements");
     r.achievements.forEach((a) => w.bullet(a));

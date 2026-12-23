@@ -30,6 +30,7 @@ const base: TailoredResume = {
   ],
   education: [{ institution: "B.Tech Computer Science", degree: "", dates: "2027", score: "CGPA 9.9", details: "Relevant coursework: Data Structures, Operating Systems" }],
   achievements: ["LeetCode (1950+)", "Google Code Jam finalist"],
+  leadership: [],
 };
 
 describe("groundResume", () => {

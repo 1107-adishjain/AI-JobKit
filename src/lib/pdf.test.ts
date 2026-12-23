@@ -19,12 +19,13 @@ const resume: TailoredResume = {
   projects: [{ name: "RateGuard", tech: "Go, Redis, Lua", bullets: [{ text: "Distributed rate limiter in Go with Redis and Lua", source: "x" }] }],
   education: [{ institution: "IIIT Bhopal", degree: "B.Tech Computer Science", dates: "2023 - 2027", score: "CGPA 8.6/10", details: "Coursework: DSA, OS" }],
   achievements: ["LeetCode (1950+)"],
+  leadership: [{ heading: "E-Cell — Tech Lead, IIIT Bhopal", dates: "Dec 2025 – Present", bullets: ["Led the event registration platform."] }],
 };
 
 describe("resumePdf", () => {
   test("produces a real PDF with every section as selectable text", async () => {
     const { text } = await textOf(await resumePdf(resume));
-    for (const s of ["Riya Sharma", "SUMMARY", "TECHNICAL SKILLS", "EXPERIENCE", "Backend Intern", "PayLane", "Jun 2026 - Dec 2026", "RateGuard", "Go, Redis, Lua", "EDUCATION", "IIIT Bhopal", "CGPA 8.6/10", "ACHIEVEMENTS", "LeetCode (1950+)"]) {
+    for (const s of ["Riya Sharma", "SUMMARY", "TECHNICAL SKILLS", "EXPERIENCE", "Backend Intern", "PayLane", "Jun 2026 - Dec 2026", "RateGuard", "Go, Redis, Lua", "EDUCATION", "IIIT Bhopal", "CGPA 8.6/10", "ACHIEVEMENTS", "LeetCode (1950+)", "LEADERSHIP", "Tech Lead", "Dec 2025 - Present"]) {
       expect(text).toContain(s);
     }
   });

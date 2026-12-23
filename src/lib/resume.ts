@@ -27,6 +27,10 @@ export const tailoredResumeSchema = z.object({
   projects: z.array(z.object({ name: z.string(), tech: z.string().default(""), bullets: z.array(line) })).default([]),
   education: z.array(educationEntry).default([]),
   achievements: z.array(z.string()).default([]),
+  // Copied from the resume's Leadership / Positions of responsibility section, not written by the model.
+  leadership: z
+    .array(z.object({ heading: z.string(), dates: z.string().default(""), bullets: z.array(z.string()).default([]) }))
+    .default([]),
 });
 export type TailoredResume = z.infer<typeof tailoredResumeSchema>;
 
@@ -90,6 +94,7 @@ export function groundResume(r: TailoredResume, resume: string): TailoredResume 
     projects,
     education,
     achievements: r.achievements.filter((a) => isGrounded(a, resume) && numbersAreBacked(a, resume)).slice(0, 4),
+    leadership: [],
   };
 }
 
@@ -110,7 +115,7 @@ What to produce:
 - projects: every project in the resume, with "tech" = its tech stack as written, and 2-4 bullets each.
 - skills: the resume's skills, grouped as in the resume, the groups and items this job asks for first.
 - education: each entry with institution, degree, dates, score (e.g. CGPA) and details (e.g. relevant coursework).
-- achievements: rankings, ratings, awards or coding profiles from the resume (e.g. "LeetCode (1950+)"), word for word.
+- achievements: each achievement line from the resume, copied in full, word for word. Never shorten or summarise.
 - contact: email, phone and any full URLs from the resume. Skip bare labels like "GitHub profile".`;
 
 const lineSchema = { type: "OBJECT", properties: { text: { type: "STRING" }, source: { type: "STRING" } }, required: ["text", "source"] };
