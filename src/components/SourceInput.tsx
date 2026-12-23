@@ -1,5 +1,6 @@
 "use client";
 
+import { readJson } from "@/lib/http";
 import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, ClipboardPaste, FileUp, Link2, Loader2, Pencil, RotateCcw } from "lucide-react";
 
@@ -44,7 +45,7 @@ export function SourceInput({ step, title, hint, value, onChange, minLength, pas
       const body = new FormData();
       body.append("file", file);
       const res = await fetch("/api/extract", { method: "POST", body });
-      const data = await res.json();
+      const data = await readJson(res);
       if (!res.ok) throw new Error(data.error || "Upload failed");
       onChange(data.text);
       setFileName(file.name);
@@ -67,7 +68,7 @@ export function SourceInput({ step, title, hint, value, onChange, minLength, pas
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ url: link.trim() }),
       });
-      const data = await res.json();
+      const data = await readJson(res);
       if (!res.ok) throw new Error(data.error || "We couldn't read that link");
       onChange(data.text);
       setFileName([data.title, data.company].filter(Boolean).join(" · ") || "Job description");

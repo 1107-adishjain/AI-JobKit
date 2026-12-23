@@ -1,5 +1,6 @@
 "use client";
 
+import { readJson } from "@/lib/http";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Loader2 } from "lucide-react";
@@ -21,7 +22,7 @@ export function PricingTable({ signedIn }: { signedIn: boolean }) {
     setError(null);
     try {
       const res = await fetch("/api/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pack }) });
-      const data = await res.json();
+      const data = await readJson(res);
       if (!res.ok || !data.url) throw new Error(data.error || "Checkout failed");
       window.location.href = data.url;
     } catch (e) {

@@ -1,5 +1,6 @@
 "use client";
 
+import { readJson } from "@/lib/http";
 import { useState } from "react";
 import { Download, FileText, Loader2, Lock, Sparkles } from "lucide-react";
 import { Paywall } from "./Paywall";
@@ -35,7 +36,7 @@ export function PremiumDocs({ kitId, isPro, hasTailoredResume, onSignIn }: Props
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ resume }),
       });
-      const data = await res.json();
+      const data = await readJson(res);
       if (res.status === 403) {
         setShowPaywall(true);
         return;

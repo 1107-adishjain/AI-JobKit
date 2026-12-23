@@ -1,5 +1,6 @@
 "use client";
 
+import { readJson } from "@/lib/http";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Eye, Loader2, Sparkles } from "lucide-react";
@@ -94,7 +95,7 @@ export function Workspace({ signedIn, initialCredits, isPro = false }: { signedI
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ resume, jobDescription: jd }),
       });
-      const data = await res.json();
+      const data = await readJson(res);
       if (res.status === 402) {
         setCredits(0);
         setShowPaywall(true);
