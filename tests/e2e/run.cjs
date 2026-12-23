@@ -30,10 +30,13 @@ async function step(name, fn) {
   }
 }
 async function clickText(page, text, selector = "button,a") {
-  for (const el of await page.$$(selector)) {
-    if ((await page.evaluate((e) => e.innerText.trim(), el)).includes(text)) return el.click();
-  }
-  throw new Error(`no ${selector} with text "${text}"`);
+  const els = await page.$$(selector);
+  const texts = await Promise.all(els.map((el) => page.evaluate((e) => e.innerText.replace(/\s+/g, " ").trim(), el)));
+  // Prefer an exact match ("Back"), then a partial one ("Paste the text instead").
+  let i = texts.findIndex((t) => t === text);
+  if (i < 0) i = texts.findIndex((t) => t.includes(text));
+  if (i < 0) throw new Error(`no ${selector} with text "${text}"`);
+  await els[i].click();
 }
 const bodyHas = (page, text) => page.evaluate((t) => document.body.innerText.toLowerCase().includes(t.toLowerCase()), text);
 async function expectText(page, text, timeout = 5000) {
@@ -111,7 +114,7 @@ const JD = "Coinbook is hiring a Software Engineer Intern (Backend), Bengaluru. 
   await step("a LinkedIn job link is refused with the paste-instead message", async () => {
     await page.waitForSelector('input[type="url"]', { timeout: 5000 });
     await page.type('input[type="url"]', "https://www.linkedin.com/jobs/view/123/");
-    await page.click('form button[type="submit"]');
+    await page.click('input[type="url"] ~ button[type="submit"]');
     await expectText(page, "LinkedIn links can't be read automatically", 10000);
   });
 
@@ -133,7 +136,7 @@ const JD = "Coinbook is hiring a Software Engineer Intern (Backend), Bengaluru. 
       await page.waitForSelector('[role="dialog"] input[type="email"]', { timeout: 5000 });
       await page.type('input[type="email"]', process.env.E2E_EMAIL);
       await page.type('input[type="password"]', process.env.E2E_PASSWORD);
-      await page.click('form button[type="submit"]');
+      await page.click('[role="dialog"] form button[type="submit"]');
       await expectText(page, "Generate my kit", 15000);
       if (await page.$('[role="alert"]')) throw new Error("an old error is still on screen before generating");
       await clickText(page, "Generate my kit");

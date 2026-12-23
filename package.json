@@ -10,7 +10,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "node tests/e2e/run.cjs",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:e2e:stripe": "node tests/e2e/stripe.cjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
