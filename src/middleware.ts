@@ -1,9 +1,21 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import { isCrossSiteWrite, securityHeaders } from "@/lib/csrf";
 
-// Refreshes the Supabase session cookie on every request, so server code
-// always sees a valid user.
+const HEADERS = securityHeaders(process.env.NODE_ENV !== "production");
+
+function withHeaders(res: NextResponse) {
+  for (const [k, v] of Object.entries(HEADERS)) res.headers.set(k, v);
+  return res;
+}
+
+// 1) Blocks cross-site writes to the API (CSRF). 2) Refreshes the Supabase
+// session cookie so server code always sees a valid user. 3) Adds security headers.
 export async function middleware(request: NextRequest) {
+  if (isCrossSiteWrite(request)) {
+    return withHeaders(NextResponse.json({ error: "Cross-site request blocked." }, { status: 403 }));
+  }
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(
@@ -22,7 +34,7 @@ export async function middleware(request: NextRequest) {
   );
 
   await supabase.auth.getUser();
-  return response;
+  return withHeaders(response);
 }
 
 export const config = {
