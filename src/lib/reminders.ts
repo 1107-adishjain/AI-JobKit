@@ -43,7 +43,7 @@ export function buildReminderEmail({ appUrl, kitId, kit, day }: { appUrl: string
 
   const html = `<!doctype html><html><body style="margin:0;padding:24px;background:#f7f7f5;font-family:Inter,Segoe UI,Arial,sans-serif;color:#16181d">
 <div style="max-width:560px;margin:0 auto;background:#fff;border-radius:12px;padding:24px;border:1px solid #e4e4e0">
-<p style="margin:0 0 4px;font-size:12px;font-weight:700;letter-spacing:.08em;color:#b86a33">JOBKIT · FOLLOW-UP DUE</p>
+<p style="margin:0 0 4px;font-size:12px;font-weight:700;letter-spacing:.08em;color:#3b5bdb">JOBKIT · FOLLOW-UP DUE</p>
 <h1 style="margin:0 0 12px;font-size:20px">${esc(kit.role)} at ${esc(kit.company)}</h1>
 <p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#5f6470">${esc(intro)}</p>
 <div style="background:#f7f7f5;border-radius:8px;padding:14px;margin-bottom:18px">
@@ -52,7 +52,7 @@ export function buildReminderEmail({ appUrl, kitId, kit, day }: { appUrl: string
 </div>
 <p style="margin:0 0 6px;font-size:13px;font-weight:600">Update your tracker</p>
 ${actions.map((a, i) => button(a.label, link(a.action), i === 0)).join("")}
-<p style="margin:18px 0 0;font-size:12px;color:#8a8a92"><a href="${esc(`${appUrl}/kit/${kitId}`)}" style="color:#b86a33">Open the full kit</a> · You get this because you marked this application as sent in JobKit.</p>
+<p style="margin:18px 0 0;font-size:12px;color:#8a8a92"><a href="${esc(`${appUrl}/kit/${kitId}`)}" style="color:#3b5bdb">Open the full kit</a> · You get this because you marked this application as sent in JobKit.</p>
 </div></body></html>`;
 
   return { subject, html, text };
