@@ -24,12 +24,12 @@ export default async function ConfirmAction({ params }: { params: Promise<{ toke
   return (
     <main className="flex min-h-screen items-center justify-center p-4">
       <div className="animate-fade-up w-full max-w-md rounded-2xl border border-border bg-surface p-6 text-center">
-        <p className="text-xs font-semibold uppercase tracking-wider text-accent">Update your tracker</p>
-        <h1 className="mt-2 font-display text-3xl font-bold tracking-tight">{kit.role} · {kit.company}</h1>
+        <p className="label text-accent">Update your tracker</p>
+        <h1 className="display mt-2 text-3xl">{kit.role} · {kit.company}</h1>
         <p className="mt-2 text-sm text-muted">Mark that {LABEL[parsed.action]}?</p>
         <form action="/api/kit-action" method="post" className="mt-6">
           <input type="hidden" name="token" value={token} />
-          <button type="submit" className="w-full rounded-lg bg-accent px-4 py-2.5 text-sm font-bold text-accent-fg hover:brightness-110">
+          <button type="submit" className="w-full rounded-full bg-accent px-4 py-2.5 text-sm font-semibold text-accent-fg hover:brightness-110">
             Yes, update it
           </button>
         </form>

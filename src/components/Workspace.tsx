@@ -72,7 +72,9 @@ export function Workspace({ signedIn, initialCredits, isPro = false }: { signedI
     return () => clearInterval(t);
   }, [loading]);
 
-  const ready = resume.trim().length >= RESUME_MIN && jd.trim().length >= JD_MIN;
+  const resumeReady = resume.trim().length >= RESUME_MIN;
+  const jdReady = jd.trim().length >= JD_MIN;
+  const ready = resumeReady && jdReady;
 
   async function generate() {
     if (!signedIn) {
@@ -138,13 +140,13 @@ export function Workspace({ signedIn, initialCredits, isPro = false }: { signedI
     return (
       <div ref={topRef} key="result" className="animate-fade-up scroll-mt-20 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <button onClick={backToInput} className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-2 text-sm font-medium hover:border-accent">
+          <button onClick={backToInput} className="inline-flex items-center gap-1.5 rounded-full border border-border px-4 py-2 text-sm font-medium hover:border-foreground">
             <ArrowLeft size={16} /> {isExample ? "Back" : "New kit"}
           </button>
           {isExample && (
-            <span className="rounded-full bg-warn-soft px-3 py-1 text-xs font-medium text-warn">Example for a sample candidate</span>
+            <span className="rounded-full bg-warn-soft px-3 py-1 font-mono text-xs text-warn">Example for a sample candidate</span>
           )}
-          {!isExample && credits !== null && <span className="text-sm text-muted">{credits} {credits === 1 ? "kit" : "kits"} left</span>}
+          {!isExample && credits !== null && <span className="font-mono text-xs text-muted">{credits} {credits === 1 ? "kit" : "kits"} left</span>}
         </div>
 
         <KitResult
@@ -154,14 +156,14 @@ export function Workspace({ signedIn, initialCredits, isPro = false }: { signedI
             isExample ? (
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-sm text-muted">Like it? Upload your resume and a job post to get yours.</p>
-                <button onClick={backToInput} className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-fg transition hover:brightness-110">Make mine</button>
+                <button onClick={backToInput} className="rounded-full bg-accent px-5 py-2 text-sm font-semibold text-accent-fg hover:brightness-110">Make mine</button>
               </div>
             ) : (
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-sm text-muted">Sent it? Mark it, and we&apos;ll email you when it&apos;s time to follow up.</p>
                 <div className="flex gap-2">
-                  {sent && <button onClick={() => router.push("/tracker")} className="rounded-lg border border-border px-4 py-2 text-sm font-medium hover:border-accent">Open tracker</button>}
-                  <button onClick={markSent} disabled={sent || !kitId} className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-fg transition hover:brightness-110 disabled:opacity-60">
+                  {sent && <button onClick={() => router.push("/tracker")} className="rounded-full border border-border px-5 py-2 text-sm font-medium hover:border-foreground">Open tracker</button>}
+                  <button onClick={markSent} disabled={sent || !kitId} className="rounded-full bg-accent px-5 py-2 text-sm font-semibold text-accent-fg hover:brightness-110 disabled:opacity-60">
                     {sent ? "Added to tracker ✓" : "Mark as sent"}
                   </button>
                 </div>
@@ -175,6 +177,13 @@ export function Workspace({ signedIn, initialCredits, isPro = false }: { signedI
 
   return (
     <div ref={topRef} key="input" className="animate-fade-up scroll-mt-20 space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="label">Make your kit</p>
+          <h2 className="display mt-2 text-3xl sm:text-4xl">Two inputs. One kit.</h2>
+        </div>
+        <Stepper current={loading ? 3 : !resumeReady ? 1 : !jdReady ? 2 : 3} done={[resumeReady, jdReady, false]} />
+      </div>
       <div className="grid gap-4 md:grid-cols-2">
         <SourceInput
           step={1}
@@ -199,22 +208,22 @@ export function Workspace({ signedIn, initialCredits, isPro = false }: { signedI
 
       <div className="flex flex-col items-stretch gap-3 rounded-2xl border border-border bg-surface p-5 sm:flex-row sm:items-center">
         <div className="flex-1">
-          <p className="flex items-center gap-2 font-semibold"><span className="flex h-8 w-8 items-center justify-center rounded-full bg-accent-soft font-display text-lg font-bold text-accent">3</span> Get your kit</p>
-          <p className="mt-1 pl-10 text-sm text-muted">
+          <p className="flex items-center gap-2.5 font-medium"><span className={`grid h-8 w-8 place-items-center rounded-full border font-mono text-sm ${ready ? "border-accent bg-accent text-accent-fg" : "border-border text-muted"}`}>3</span> Get your kit</p>
+          <p className="mt-1 pl-[2.6rem] text-sm text-muted">
             {loading
               ? PROGRESS[progress]
               : ready
-                ? "Match score, cold email, LinkedIn note, 2 follow-ups and tailored bullets."
+                ? "Match score, cold email, LinkedIn note, referral ask, follow-ups, bullets and cover letter."
                 : "Add your resume and the job description to continue."}
           </p>
         </div>
-        <button onClick={() => showScreen("example")} disabled={loading} className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-border bg-surface-2 px-4 py-2.5 text-sm font-medium hover:border-accent disabled:opacity-50">
+        <button onClick={() => showScreen("example")} disabled={loading} className="inline-flex items-center justify-center gap-1.5 rounded-full border border-border px-5 py-2.5 text-sm font-medium hover:border-foreground disabled:opacity-50">
           <Eye size={16} /> See an example
         </button>
         <button
           onClick={generate}
           disabled={loading || !ready}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-6 py-2.5 text-sm font-bold text-accent-fg shadow-[0_6px_24px_-6px_rgba(220,138,82,0.45)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-muted disabled:shadow-none"
+          className="inline-flex items-center justify-center gap-2 rounded-full bg-accent px-6 py-2.5 text-sm font-semibold text-accent-fg shadow-[0_8px_28px_-8px_var(--accent)] hover:brightness-110 disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-muted disabled:shadow-none"
         >
           {loading ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
           {loading ? "Writing…" : signedIn ? "Generate my kit" : "Sign in & generate"}
@@ -222,8 +231,8 @@ export function Workspace({ signedIn, initialCredits, isPro = false }: { signedI
       </div>
 
       {signedIn && credits !== null && !loading && (
-        <p className="text-center text-sm text-muted">
-          {credits} free {credits === 1 ? "kit" : "kits"} left
+        <p className="text-center font-mono text-xs text-muted">
+          {credits} {credits === 1 ? "kit" : "kits"} left
           {credits === 0 && <button onClick={() => setShowPaywall(true)} className="ml-2 font-medium text-accent hover:underline">Get more</button>}
         </p>
       )}
@@ -238,5 +247,32 @@ export function Workspace({ signedIn, initialCredits, isPro = false }: { signedI
       )}
       {showPaywall && <Paywall reason={credits === 0 ? "out_of_kits" : "upgrade"} onClose={() => setShowPaywall(false)} />}
     </div>
+  );
+}
+
+const STEP_LABELS = ["Resume", "Job", "Kit"];
+
+function Stepper({ current, done }: { current: number; done: boolean[] }) {
+  return (
+    <ol aria-label="Progress" className="flex items-center gap-2">
+      {STEP_LABELS.map((label, i) => {
+        const n = i + 1;
+        const isDone = done[i];
+        const isCurrent = !isDone && current === n;
+        return (
+          <li key={label} className="flex items-center gap-2">
+            <span
+              aria-current={isCurrent ? "step" : undefined}
+              className={`flex items-center gap-2 rounded-full border px-3 py-1.5 font-mono text-xs ${
+                isDone ? "border-good/40 bg-good-soft text-good" : isCurrent ? "border-accent bg-accent-soft text-accent" : "border-border text-muted"
+              }`}
+            >
+              {isDone ? "\u2713" : n} {label}
+            </span>
+            {n < STEP_LABELS.length && <span aria-hidden className={`h-px w-6 ${isDone ? "bg-good/60" : "bg-border"}`} />}
+          </li>
+        );
+      })}
+    </ol>
   );
 }

@@ -31,8 +31,8 @@ export function Paywall({ onClose, reason = "upgrade" }: { onClose: () => void; 
 
   return (
     <Modal titleId="paywall-title" onClose={onClose} width="lg">
-      <p className="text-xs font-semibold uppercase tracking-wider text-accent">{reason === "out_of_kits" ? "Out of free kits" : "Go Pro"}</p>
-      <h2 id="paywall-title" className="mt-1 pr-8 font-display text-3xl font-semibold tracking-tight">Apply with a resume made for each job</h2>
+      <p className="label text-accent">{reason === "out_of_kits" ? "Out of free kits" : "Go Pro"}</p>
+      <h2 id="paywall-title" className="display mt-2 pr-8 text-3xl">Apply with a resume made for each job</h2>
       <p className="mt-1 text-sm text-muted">Any pack unlocks tailored resume and cover letter PDFs for every kit, plus more kits.</p>
 
       <div className="mt-6 grid gap-3 sm:grid-cols-2">
@@ -41,10 +41,10 @@ export function Paywall({ onClose, reason = "upgrade" }: { onClose: () => void; 
           const best = id === "pro";
           const perKit = (p.amount / 100 / p.credits).toFixed(1);
           return (
-            <div key={id} className={`relative flex flex-col rounded-xl border p-4 ${best ? "border-accent bg-accent-soft" : "border-border bg-surface-2"}`}>
-              {best && <span className="absolute -top-2.5 right-3 rounded-full bg-accent px-2 py-0.5 text-[11px] font-bold text-accent-fg">BEST VALUE</span>}
+            <div key={id} className={`relative flex flex-col rounded-xl border p-4 ${best ? "border-accent bg-accent-soft" : "border-border bg-background"}`}>
+              {best && <span className="absolute -top-2.5 right-3 rounded-full bg-accent px-2 py-0.5 text-[11px] font-mono font-semibold text-accent-fg">BEST VALUE</span>}
               <p className="text-sm font-medium text-muted">{p.name}</p>
-              <p className="mt-1 font-display text-4xl font-bold">{p.label}</p>
+              <p className="display mt-1 text-4xl">{p.label}</p>
               <ul className="mt-3 space-y-1.5 text-sm">
                 <li className="flex items-center gap-2"><Check size={14} className="text-good" /> Tailored resume PDF per job</li>
                 <li className="flex items-center gap-2"><Check size={14} className="text-good" /> Cover letter PDF per job</li>
@@ -52,8 +52,8 @@ export function Paywall({ onClose, reason = "upgrade" }: { onClose: () => void; 
                 <li className="flex items-center gap-2"><Check size={14} className="text-good" /> Follow-up reminder emails</li>
               </ul>
               <button onClick={() => buy(id)} disabled={loading !== null}
-                className={`mt-4 flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold transition disabled:opacity-60 ${
-                  best ? "bg-accent text-accent-fg hover:brightness-110" : "border border-border bg-surface hover:border-accent"
+                className={`mt-4 flex items-center justify-center gap-2 rounded-full px-3 py-2.5 text-sm font-semibold transition disabled:opacity-60 ${
+                  best ? "bg-accent text-accent-fg hover:brightness-110" : "bg-foreground text-background hover:bg-accent hover:text-accent-fg"
                 }`}>
                 {loading === id && <Loader2 size={14} className="animate-spin" />}
                 {loading === id ? "Opening checkout…" : `Get ${p.credits} kits`}

@@ -55,10 +55,10 @@ export function PremiumDocs({ kitId, isPro, hasTailoredResume, onSignIn }: Props
     <div className={`mt-5 rounded-2xl border p-5 ${locked ? "border-accent/40 bg-accent-soft" : "border-good/30 bg-good-soft"}`}>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-xl">
-          <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-accent">
+          <p className="label flex items-center gap-2 text-accent">
             {locked ? <Lock size={13} /> : <Sparkles size={13} />} {locked ? "Pro · ready-to-send documents" : "Your documents"}
           </p>
-          <h3 className="mt-1 font-display text-2xl font-bold tracking-tight">Tailored resume + cover letter, as PDFs</h3>
+          <h3 className="display mt-2 text-2xl">Tailored resume + cover letter, as PDFs</h3>
           <p className="mt-1 text-sm text-muted">
             Your resume rewritten for this exact job (same facts, the right ones first) and a formatted cover letter.
             Attach both and apply.
@@ -72,27 +72,27 @@ export function PremiumDocs({ kitId, isPro, hasTailoredResume, onSignIn }: Props
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
         {!kitId ? (
-          <button onClick={onSignIn} className="rounded-lg bg-accent px-4 py-2 text-sm font-bold text-accent-fg hover:brightness-110">
+          <button onClick={onSignIn} className="rounded-full bg-accent px-5 py-2 text-sm font-semibold text-accent-fg hover:brightness-110">
             Make my kit to unlock
           </button>
         ) : !isPro ? (
           <>
-            <button onClick={() => setShowPaywall(true)} className="rounded-lg bg-accent px-4 py-2 text-sm font-bold text-accent-fg shadow-[0_6px_24px_-6px_rgba(220,138,82,0.45)] hover:brightness-110">
+            <button onClick={() => setShowPaywall(true)} className="rounded-full bg-accent px-5 py-2 text-sm font-semibold text-accent-fg shadow-[0_8px_28px_-8px_var(--accent)] hover:brightness-110">
               Unlock PDFs · from ₹99
             </button>
             <span className="text-xs text-muted">One-time pack, includes more kits. No subscription.</span>
           </>
         ) : !ready ? (
-          <button onClick={createResume} disabled={busy} className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-bold text-accent-fg hover:brightness-110 disabled:opacity-60">
+          <button onClick={createResume} disabled={busy} className="inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2 text-sm font-semibold text-accent-fg hover:brightness-110 disabled:opacity-60">
             {busy ? <Loader2 size={15} className="animate-spin" /> : <Sparkles size={15} />}
             {busy ? "Tailoring your resume…" : "Create my tailored resume"}
           </button>
         ) : (
           <>
-            <a href={`/api/kit/${kitId}/pdf/resume`} className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-bold text-accent-fg hover:brightness-110">
+            <a href={`/api/kit/${kitId}/pdf/resume`} className="inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2 text-sm font-semibold text-accent-fg hover:brightness-110">
               <Download size={15} /> Resume PDF
             </a>
-            <a href={`/api/kit/${kitId}/pdf/cover-letter`} className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-4 py-2 text-sm font-semibold hover:border-accent">
+            <a href={`/api/kit/${kitId}/pdf/cover-letter`} className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-5 py-2 text-sm font-semibold hover:border-foreground">
               <Download size={15} /> Cover letter PDF
             </a>
           </>

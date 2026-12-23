@@ -90,13 +90,13 @@ export function SourceInput({ step, title, hint, value, onChange, minLength, pas
   return (
     <div className={`flex flex-col rounded-2xl border bg-surface p-5 transition ${ready ? "border-good/40" : "border-border"}`}>
       <div className="flex items-start gap-3">
-        <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-display text-lg font-bold ${
-          ready ? "bg-good text-background" : "bg-accent-soft text-accent"
+        <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border font-mono text-sm ${
+          ready ? "border-good bg-good text-background" : "border-border text-muted"
         }`}>
           {ready ? "✓" : step}
         </span>
         <div>
-          <h2 className="font-semibold">{title}</h2>
+          <h3 className="font-medium tracking-[-0.01em]">{title}</h3>
           <p className="text-xs text-muted">{hint}</p>
         </div>
       </div>

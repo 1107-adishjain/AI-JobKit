@@ -20,8 +20,8 @@ function ScoreBadge({ score }: { score: number }) {
   const tone = score >= 75 ? "bg-good-soft text-good" : score >= 50 ? "bg-warn-soft text-warn" : "bg-danger-soft text-danger";
   const verdict = score >= 75 ? "Strong fit" : score >= 50 ? "Decent fit" : "Long shot";
   return (
-    <div className={`flex items-baseline gap-2 rounded-lg px-3 py-2 ${tone}`}>
-      <span className="font-display text-4xl font-bold tabular-nums">{score}</span>
+    <div className={`flex items-baseline gap-2 rounded-xl px-3.5 py-2 ${tone}`}>
+      <span className="font-mono text-4xl font-semibold tabular-nums">{score}</span>
       <span className="text-sm font-medium">/ 100 · {verdict}</span>
     </div>
   );
@@ -51,8 +51,8 @@ export function KitResult({ kit, footer, extra }: { kit: Kit; footer?: React.Rea
     <section aria-label="Your application kit" className="rounded-2xl border border-border bg-surface p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-xs font-medium uppercase tracking-wide text-muted">Your kit for</p>
-          <h2 className="mt-1 font-display text-3xl font-bold tracking-tight">
+          <p className="label">Your kit for</p>
+          <h2 className="display mt-2 text-2xl sm:text-3xl">
             {kit.role} · {kit.company}
           </h2>
         </div>

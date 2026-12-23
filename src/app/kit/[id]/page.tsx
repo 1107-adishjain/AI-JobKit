@@ -36,10 +36,10 @@ export default async function KitPage({ params }: { params: Promise<{ id: string
 
   return (
     <>
-      <Header email={user.email ?? null} />
+      <Header />
       <main className="animate-fade-up mx-auto max-w-5xl px-4 pb-24 pt-8 sm:px-6 sm:pt-10">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <Link href="/tracker" className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-2 text-sm font-medium transition hover:border-accent">
+          <Link href="/tracker" className="inline-flex items-center gap-1.5 rounded-full border border-border px-4 py-2 text-sm font-medium hover:border-foreground">
             <ArrowLeft size={16} /> All applications
           </Link>
           <div className="flex items-center gap-3 text-sm text-muted">
