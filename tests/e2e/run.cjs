@@ -18,12 +18,15 @@ fs.mkdirSync(OUT, { recursive: true });
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const results = [];
+let currentPage = null;
 async function step(name, fn) {
   try {
     await fn();
     results.push(["PASS", name]);
   } catch (e) {
     results.push(["FAIL", `${name}: ${e.message}`]);
+    // Keep a picture of the failure.
+    if (currentPage) await currentPage.screenshot({ path: path.join(OUT, `FAIL-${results.length}.png`) }).catch(() => {});
   }
 }
 async function clickText(page, text, selector = "button,a") {
@@ -51,6 +54,7 @@ const JD = "Coinbook is hiring a Software Engineer Intern (Backend), Bengaluru. 
 (async () => {
   const browser = await puppeteer.launch({ executablePath: CHROME, headless: "new" });
   const page = await browser.newPage();
+  currentPage = page;
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.setViewport({ width: 1440, height: 900 });
@@ -59,14 +63,14 @@ const JD = "Coinbook is hiring a Software Engineer Intern (Backend), Bengaluru. 
     await page.goto(BASE, { waitUntil: "networkidle0" });
     await page.evaluate(() => localStorage.clear());
     await page.reload({ waitUntil: "networkidle0" });
-    for (const t of ["Your resume", "The job description", "Get your kit", "Every kit includes", "Pricing"]) {
+    for (const t of ["Your resume", "The job description", "Get your kit", "What you get", "How it works", "Pricing"]) {
       if (!(await bodyHas(page, t))) throw new Error(`missing "${t}"`);
     }
     await page.screenshot({ path: path.join(OUT, "home.png"), fullPage: true });
   });
 
   await step("sign-in modal opens fully on screen and switches to sign-up", async () => {
-    await page.click("header button");
+    await page.click('[data-testid="header-sign-in"]');
     await expectText(page, "Continue with Google");
     const box = await page.$eval('[role="dialog"] > div', (el) => el.getBoundingClientRect().toJSON());
     if (box.top < 0 || box.bottom > 900) throw new Error(`modal off screen: top ${box.top}, bottom ${box.bottom}`);
@@ -76,18 +80,36 @@ const JD = "Coinbook is hiring a Software Engineer Intern (Backend), Bengaluru. 
     await sleep(300);
   });
 
+  await step("pricing buy buttons ask a signed-out user to sign in", async () => {
+    await page.click('[data-testid="buy-starter"]');
+    await expectText(page, "Sign in first, then pick your pack.");
+    await page.keyboard.press("Escape");
+    await sleep(300);
+  });
+
+  await step("light mode toggles and remembers the choice", async () => {
+    await page.click('button[aria-label="Switch to light mode"]');
+    const dark = await page.evaluate(() => document.documentElement.classList.contains("dark"));
+    if (dark) throw new Error("still dark after toggle");
+    await page.screenshot({ path: path.join(OUT, "home-light.png") });
+    await page.reload({ waitUntil: "networkidle0" });
+    if (await page.evaluate(() => document.documentElement.classList.contains("dark"))) throw new Error("theme not remembered");
+    await page.click('button[aria-label="Switch to dark mode"]');
+  });
+
   await step("example kit opens with the Pro card and can go back", async () => {
     await clickText(page, "See an example");
     await expectText(page, "Example for a sample candidate");
     await expectText(page, "Tailored resume + cover letter, as PDFs");
     await clickText(page, "Referral ask");
-    await expectText(page, "Would you be open to referring me?");
+    await expectText(page, "Would you be comfortable referring me?");
     await page.screenshot({ path: path.join(OUT, "example.png") });
     await clickText(page, "Back");
-    await expectText(page, "Get your kit");
+    await page.waitForSelector('input[type="url"]', { timeout: 5000 });
   });
 
   await step("a LinkedIn job link is refused with the paste-instead message", async () => {
+    await page.waitForSelector('input[type="url"]', { timeout: 5000 });
     await page.type('input[type="url"]', "https://www.linkedin.com/jobs/view/123/");
     await page.click('form button[type="submit"]');
     await expectText(page, "LinkedIn links can't be read automatically", 10000);
@@ -107,7 +129,7 @@ const JD = "Coinbook is hiring a Software Engineer Intern (Backend), Bengaluru. 
 
   if (process.env.E2E_EMAIL && process.env.E2E_PASSWORD) {
     await step("signed in: generate a kit, mark it sent, see it in the tracker", async () => {
-      await page.click("header button");
+      await page.click('[data-testid="header-sign-in"]');
       await page.waitForSelector('[role="dialog"] input[type="email"]', { timeout: 5000 });
       await page.type('input[type="email"]', process.env.E2E_EMAIL);
       await page.type('input[type="password"]', process.env.E2E_PASSWORD);
