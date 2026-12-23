@@ -44,7 +44,7 @@ export default async function KitPage({ params }: { params: Promise<{ id: string
           </Link>
           <div className="flex items-center gap-3 text-sm text-muted">
             <span>Created {new Date(row.created_at).toLocaleDateString("en-IN")}</span>
-            <StatusSelect id={row.id} status={row.status} />
+            <StatusSelect id={row.id} status={row.status} align="right" />
           </div>
         </div>
         <KitResult kit={parsed.data} extra={<PremiumDocs kitId={row.id} isPro={isPro} hasTailoredResume={!!row.tailored_resume} />} />

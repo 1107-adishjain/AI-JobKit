@@ -14,7 +14,7 @@ const STATUSES = [
 ];
 
 // A coloured status pill that opens a small menu. Saves straight to the kit (RLS: owner only).
-export function StatusSelect({ id, status }: { id: string; status: string }) {
+export function StatusSelect({ id, status, align = "left" }: { id: string; status: string; align?: "left" | "right" }) {
   const router = useRouter();
   const [value, setValue] = useState(status);
   const [open, setOpen] = useState(false);
@@ -64,7 +64,7 @@ export function StatusSelect({ id, status }: { id: string; status: string }) {
         <ChevronDown size={13} className={`transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
-        <ul role="listbox" className="animate-fade-in absolute left-0 top-9 z-30 w-44 overflow-hidden rounded-xl border border-border bg-surface p-1 shadow-2xl">
+        <ul role="listbox" className={`animate-fade-in absolute ${align === "right" ? "right-0" : "left-0"} top-9 z-30 w-44 overflow-hidden rounded-xl border border-border bg-surface p-1 shadow-2xl`}>
           {STATUSES.map((s) => (
             <li key={s.value}>
               <button
