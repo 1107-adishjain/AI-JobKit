@@ -106,7 +106,9 @@ export function Workspace({ signedIn, initialCredits, isPro = false }: { signedI
       setKit(data.kit);
       setKitId(data.kitId);
       setCredits(data.credits);
-      setJd(""); // The job post is used up; the resume stays for the next one.
+      // Start the next kit from a clean form. The resume text is saved with this kit on the server.
+      setJd("");
+      setResume("");
       showScreen("result");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong");
@@ -177,7 +179,7 @@ export function Workspace({ signedIn, initialCredits, isPro = false }: { signedI
         <SourceInput
           step={1}
           title="Your resume"
-          hint="Saved on this device for next time"
+          hint="Upload your latest resume as a PDF"
           value={resume}
           onChange={setResume}
           minLength={RESUME_MIN}

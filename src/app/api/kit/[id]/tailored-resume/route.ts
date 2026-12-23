@@ -24,13 +24,16 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   }
 
   // RLS: only the owner's kit comes back.
-  const { data: kit } = await supabase.from("kits").select("id, job_description, tailored_resume").eq("id", id).maybeSingle();
+  const { data: kit } = await supabase.from("kits").select("id, job_description, tailored_resume, output").eq("id", id).maybeSingle();
   if (!kit) return NextResponse.json({ error: "Kit not found." }, { status: 404 });
 
   const cached = tailoredResumeSchema.safeParse(kit.tailored_resume);
   if (kit.tailored_resume && cached.success) return NextResponse.json({ resume: cached.data });
 
-  const body = bodySchema.safeParse(await request.json().catch(() => null));
+  // Prefer the resume saved with the kit; fall back to what this browser sends.
+  const stored = (kit.output as { sourceResume?: unknown } | null)?.sourceResume;
+  const sent = await request.json().catch(() => null);
+  const body = bodySchema.safeParse(typeof stored === "string" && stored.trim().length >= 200 ? { resume: stored } : sent);
   if (!body.success) {
     return NextResponse.json({ error: "Upload your resume again on this device, then try once more.", code: "NEED_RESUME" }, { status: 400 });
   }

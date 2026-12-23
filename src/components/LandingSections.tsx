@@ -85,7 +85,7 @@ export function LandingSections() {
       </section>
 
       <footer className="border-t border-border pt-8 text-center text-xs text-muted">
-        JobKit writes only from what&apos;s on your resume. Your files are read once to extract text and are never stored.
+        JobKit writes only from what&apos;s on your resume. Uploaded files are read once and never stored; the text is saved with your kit so you can download PDFs later.
       </footer>
     </div>
   );

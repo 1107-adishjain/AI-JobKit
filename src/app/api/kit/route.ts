@@ -38,7 +38,9 @@ export async function POST(request: Request) {
         company: kit.company,
         role: kit.role,
         job_description: parsed.data.jobDescription,
-        output: kit,
+        // The resume text rides along with the kit (never the file), so the tailored
+        // resume PDF can be made later even after the form is cleared.
+        output: { ...kit, sourceResume: parsed.data.resume },
       })
       .select("id")
       .single();
