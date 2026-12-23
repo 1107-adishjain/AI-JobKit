@@ -1,28 +1,32 @@
 import Link from "next/link";
+import { getAccount } from "@/lib/account";
+import { createUserClient } from "@/lib/supabase/server";
 import { HeaderSignIn } from "./HeaderAuth";
 import { NavLinks } from "./NavLinks";
-import { SignOutButton } from "./SignOutButton";
+import { ProfileMenu } from "./ProfileMenu";
+import { ThemeToggle } from "./ThemeToggle";
 
-export function Header({ email }: { email: string | null }) {
-  const initial = email?.[0]?.toUpperCase() ?? "?";
+export async function Header() {
+  const supabase = await createUserClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  const account = user ? await getAccount(supabase, user.id) : null;
+
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background/80 backdrop-blur">
-      <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
-        <Link href="/" className="flex items-center gap-2">
-          <span className="flex h-7 w-7 items-center justify-center rounded-md bg-accent font-display text-base font-bold text-accent-fg">J</span>
-          <span className="font-display text-xl font-bold tracking-tight">JobKit</span>
+    <header className="sticky top-0 z-40 border-b border-border bg-background/75 backdrop-blur-md">
+      <div className="mx-auto flex max-w-[1120px] items-center justify-between gap-3 px-5 py-3 sm:px-8">
+        <Link href="/" className="flex items-center gap-2.5">
+          <span className="grid h-8 w-8 place-items-center rounded-lg bg-foreground font-mono text-sm font-bold text-background">jk</span>
+          <span className="text-[17px] font-semibold tracking-[-0.02em]">JobKit</span>
         </Link>
-        {email ? (
-          <div className="flex items-center gap-2 sm:gap-3">
-            <NavLinks />
-            <span title={email} className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-surface-2 text-xs font-semibold text-muted">
-              {initial}
-            </span>
-            <SignOutButton />
-          </div>
-        ) : (
-          <HeaderSignIn />
-        )}
+        <div className="flex items-center gap-2 sm:gap-3">
+          {user && <NavLinks />}
+          <ThemeToggle />
+          {user && account ? (
+            <ProfileMenu email={user.email ?? "?"} credits={account.credits} isPro={account.isPro} />
+          ) : (
+            <HeaderSignIn />
+          )}
+        </div>
       </div>
     </header>
   );
