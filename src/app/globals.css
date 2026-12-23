@@ -153,7 +153,62 @@ textarea {
 .animate-fade-up { animation: fade-up 420ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 .animate-fade-in { animation: fade-in 300ms ease-out both; }
 
+/* Scroll reveal: KitShowcase / HowItWorks add .is-in when an item enters view. */
+.reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 700ms cubic-bezier(0.22, 1, 0.36, 1), transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.reveal.is-in {
+  opacity: 1;
+  transform: none;
+}
+
+/* KitShowcase pages "emerge" toward the reader: they start small, low and
+   blurred and come forward into focus. Fallback: a one-off transition when the
+   page enters view (.is-in from IntersectionObserver). */
+.page-in .page-text,
+.page-in .page-visual {
+  opacity: 0;
+  filter: blur(10px);
+  transform: perspective(1200px) translate3d(0, 70px, -160px) scale(0.9);
+  transition: opacity 900ms cubic-bezier(0.22, 1, 0.36, 1), transform 900ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 900ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.page-in .page-visual { transition-delay: 120ms; }
+.page-in.is-in .page-text,
+.page-in.is-in .page-visual { opacity: 1; filter: none; transform: none; }
+
+/* Where the browser supports it, tie the effect to the scroll itself: the page
+   rises into focus as it scrolls in, and sinks back as it scrolls away. */
+@supports (animation-timeline: view()) {
+  .page-in .page-text,
+  .page-in .page-visual {
+    opacity: 1;
+    filter: none;
+    transform: none;
+    transition: none;
+    animation: emerge linear both;
+    animation-timeline: view();
+    animation-range: entry 5% cover 42%;
+  }
+  .page-in .page-visual { animation-range: entry 15% cover 48%; }
+  .page-in {
+    animation: recede linear both;
+    animation-timeline: view();
+    animation-range: exit 10% exit 90%;
+  }
+}
+@keyframes emerge {
+  from { opacity: 0; filter: blur(12px); transform: perspective(1200px) translate3d(0, 90px, -220px) scale(0.86); }
+  to { opacity: 1; filter: none; transform: none; }
+}
+@keyframes recede {
+  to { opacity: 0.15; filter: blur(4px); transform: scale(0.94); }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .reveal, .page-in .page-text, .page-in .page-visual { opacity: 1; transform: none; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

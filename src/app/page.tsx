@@ -1,6 +1,5 @@
 import { ArrowDown, Eye } from "lucide-react";
 import { Header } from "@/components/Header";
-import { HeroPreview } from "@/components/HeroPreview";
 import { LandingSections } from "@/components/LandingSections";
 import { Workspace } from "@/components/Workspace";
 import { getAccount } from "@/lib/account";
@@ -21,12 +20,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
         <section className="relative overflow-hidden">
           <div aria-hidden className="grid-bg pointer-events-none absolute inset-0 opacity-60" />
           <div aria-hidden className="pointer-events-none absolute -left-32 -top-32 h-[480px] w-[480px] rounded-full bg-accent/15 blur-[100px]" />
-          <div className="animate-fade-up relative mx-auto grid max-w-[1120px] items-center gap-12 px-5 pb-16 pt-14 sm:px-8 lg:grid-cols-12 lg:pt-20">
-            <div className="lg:col-span-7">
+          <div className="animate-fade-up relative mx-auto max-w-[1120px] px-5 pb-20 pt-16 sm:px-8 lg:pt-28">
+            <div className="max-w-[820px]">
               <p className="label flex items-center gap-2.5">
                 <span className="animate-blink h-1.5 w-1.5 rounded-full bg-good" /> Built for job seekers
               </p>
-              <h1 className="display mt-5 text-[clamp(2.6rem,6.4vw,4.9rem)]">
+              <h1 className="display mt-6 text-[clamp(3rem,8vw,6.5rem)]">
                 <span className="block">Job post in.</span>
                 <span className="shine block pb-1">Outreach out.</span>
               </h1>
@@ -50,9 +49,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
                   <li key={t} className="label normal-case tracking-[0.04em]">— {t}</li>
                 ))}
               </ul>
-            </div>
-            <div className="lg:col-span-5">
-              <HeroPreview />
             </div>
           </div>
         </section>
