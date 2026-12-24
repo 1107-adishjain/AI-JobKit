@@ -2,16 +2,14 @@ import { ArrowDown, Eye } from "lucide-react";
 import { Header } from "@/components/Header";
 import { LandingSections } from "@/components/LandingSections";
 import { Workspace } from "@/components/Workspace";
-import { getAccount } from "@/lib/account";
-import { createUserClient } from "@/lib/supabase/server";
+import { getSessionAccount, getSessionUser } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ paid?: string }> }) {
   const { paid } = await searchParams;
-  const supabase = await createUserClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  const account = user ? await getAccount(supabase, user.id) : null;
+  const user = await getSessionUser();
+  const account = user ? await getSessionAccount(user.id) : null;
 
   return (
     <>

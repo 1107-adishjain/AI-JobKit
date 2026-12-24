@@ -1,15 +1,13 @@
 import Link from "next/link";
-import { getAccount } from "@/lib/account";
-import { createUserClient } from "@/lib/supabase/server";
+import { getSessionAccount, getSessionUser } from "@/lib/session";
 import { HeaderSignIn } from "./HeaderAuth";
 import { NavLinks } from "./NavLinks";
 import { ProfileMenu } from "./ProfileMenu";
 import { ThemeToggle } from "./ThemeToggle";
 
 export async function Header() {
-  const supabase = await createUserClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  const account = user ? await getAccount(supabase, user.id) : null;
+  const user = await getSessionUser();
+  const account = user ? await getSessionAccount(user.id) : null;
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background/75 backdrop-blur-md">

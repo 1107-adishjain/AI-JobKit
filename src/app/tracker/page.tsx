@@ -3,15 +3,16 @@ import { redirect } from "next/navigation";
 import { ArrowUpRight, BellRing, Plus } from "lucide-react";
 import { Header } from "@/components/Header";
 import { StatusSelect } from "@/components/StatusSelect";
+import { getSessionUser } from "@/lib/session";
 import { createUserClient } from "@/lib/supabase/server";
 import { nextStep, TONE_CLASS } from "@/lib/tracker";
 
 export const dynamic = "force-dynamic";
 
 export default async function TrackerPage() {
-  const supabase = await createUserClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) redirect("/");
+  const supabase = await createUserClient();
 
   const { data: kits } = await supabase
     .from("kits")

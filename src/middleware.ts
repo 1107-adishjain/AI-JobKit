@@ -33,7 +33,9 @@ export async function middleware(request: NextRequest) {
     },
   );
 
-  await supabase.auth.getUser();
+  // getClaims() refreshes an expired session (writing new cookies) and otherwise
+  // verifies the JWT locally, so most requests make no call to Supabase at all.
+  await supabase.auth.getClaims();
   return withHeaders(response);
 }
 
